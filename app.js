@@ -1,5 +1,7 @@
 /* ============================================================
    Listingly — app logic
+   Data comes from the API when available, otherwise from the
+   bundled data.js (so the static demo keeps working).
    ============================================================ */
 (function () {
   'use strict';
@@ -8,18 +10,36 @@
   const $$ = (s, c) => Array.from((c || document).querySelectorAll(s));
   const root = document.documentElement;
 
+  /* ---------- bundled fallback data ---------- */
+  const LOCAL_CATEGORIES = (typeof CATEGORIES !== 'undefined') ? CATEGORIES : [];
+  const LOCAL_ICONS      = (typeof ICONS !== 'undefined') ? ICONS : {};
+  const LOCAL_LISTINGS   = (typeof LISTINGS !== 'undefined') ? LISTINGS : [];
+  const LOCAL_AREAS      = (typeof AREAS !== 'undefined') ? AREAS : [];
+  const CUR              = (typeof CURRENCY !== 'undefined') ? CURRENCY : { code: 'USD', label: '$' };
+
   /* ---------- helpers ---------- */
-  const catBySlug = (slug) => CATEGORIES.find((c) => c.slug === slug);
+  const catBySlug = (slug) => LOCAL_CATEGORIES.find((c) => c.slug === slug);
   const esc = (s) => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
   const icon = (name, cls) =>
-    `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+    `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LOCAL_ICONS[name] || ''}</svg>`;
 
+  /* Ugandan shilling money formatting: compact above 1M, full below. */
+  function money(n) {
+    if (!n) return 'Free';
+    const abs = Math.abs(n);
+    const base = abs >= 1e6
+      ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
+      : n.toLocaleString('en-US');
+    return CUR.label + ' ' + base;
+  }
   function fmtPrice(item) {
-    if (!item.price) return 'Free';
-    return '$' + item.price.toLocaleString('en-US') + (item.unit || '');
+    return item.price ? money(item.price) + (item.unit || '') : 'Free';
+  }
+  function initials(name) {
+    return String(name).split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   }
 
   function timeAgo(iso) {
@@ -37,17 +57,6 @@
     return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
-  const coverHTML = (item) => {
-    const cat = catBySlug(item.category);
-    if (item.image) {
-      return `<img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy" />`;
-    }
-    return `<div class="cover-ph" style="--c1:${cat.accent};--c2:${shade(cat.accent, -22)}">
-      <span class="ph-icon">${icon(cat.icon, 'ph-ic')}</span>
-      <span class="ph-label">${esc(cat.name)}</span>
-    </div>`;
-  };
-
   // darken/lighten a hex colour for gradient covers
   function shade(hex, pct) {
     const n = parseInt(hex.slice(1), 16);
@@ -60,13 +69,22 @@
 
   /* ---------- state ---------- */
   const state = {
-    q: '', cat: '', sort: 'new', condition: '',
-    featuredOnly: false, savedOnly: false, page: 9
+    q: '', cat: '', area: '', sort: 'new', condition: '',
+    featuredOnly: false, savedOnly: false, page: 9, view: 'grid'
   };
 
+  let allListings = LOCAL_LISTINGS.slice();
+  let usingAPI = false;
+
+  /* ---------- favourites ---------- */
   let favorites = new Set();
   try { favorites = new Set(JSON.parse(localStorage.getItem('listingly-favs') || '[]')); } catch (e) {}
   const saveFavs = () => localStorage.setItem('listingly-favs', JSON.stringify(Array.from(favorites)));
+  const syncFavs = () => {
+    if (!usingAPI || !window.Api || !Api.deviceId) return;
+    Api.saveFavourites(Api.deviceId, Array.from(favorites)).catch(() => {});
+  };
+  const updateSavedCount = () => { $('#saved-count').textContent = favorites.size; };
 
   /* ---------- toast ---------- */
   const toastWrap = $('#toast-wrap');
@@ -91,27 +109,37 @@
   themeBtn.addEventListener('click', () =>
     applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
 
-  /* ---------- populate selects ---------- */
-  const catOptions = CATEGORIES.map((c) => `<option value="${c.slug}">${esc(c.name)}</option>`).join('');
+  /* ---------- selects ---------- */
+  const catOptions = LOCAL_CATEGORIES.map((c) => `<option value="${c.slug}">${esc(c.name)}</option>`).join('');
   ['#hero-cat', '#filter-cat', '#pf-cat'].forEach((sel) => {
     const el = $(sel);
     if (el) el.insertAdjacentHTML('beforeend', catOptions);
   });
 
+  function fillAreas(areas) {
+    const opts = areas.map((a) => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join('');
+    const el = $('#filter-area');
+    if (el) el.innerHTML = '<option value="">All areas</option>' + opts;
+  }
+  fillAreas(LOCAL_AREAS);
+
   /* ---------- category grid ---------- */
   const catGrid = $('#category-grid');
-  catGrid.innerHTML = CATEGORIES.map((c) => {
-    const count = LISTINGS.filter((l) => l.category === c.slug).length;
-    return `<button class="cat-card reveal" type="button" data-cat="${c.slug}" style="--ac:${c.accent}">
-      <span class="cat-icon">${icon(c.icon)}</span>
-      <span class="cat-name">${esc(c.name)}</span>
-      <span class="cat-blurb">${esc(c.blurb)}</span>
-      <span class="cat-count">${count} ad${count === 1 ? '' : 's'}</span>
-      <span class="cat-go" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </span>
-    </button>`;
-  }).join('');
+  function renderCategoryGrid() {
+    catGrid.innerHTML = LOCAL_CATEGORIES.map((c) => {
+      const count = allListings.filter((l) => l.category === c.slug).length;
+      return `<button class="cat-card reveal" type="button" data-cat="${c.slug}" style="--ac:${c.accent}">
+        <span class="cat-icon">${icon(c.icon)}</span>
+        <span class="cat-name">${esc(c.name)}</span>
+        <span class="cat-blurb">${esc(c.blurb)}</span>
+        <span class="cat-count">${count} ad${count === 1 ? '' : 's'}</span>
+        <span class="cat-go" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </button>`;
+    }).join('');
+    observeReveals(catGrid);
+  }
 
   catGrid.addEventListener('click', (e) => {
     const card = e.target.closest('[data-cat]');
@@ -127,7 +155,7 @@
   const chipsWrap = $('#chips');
   function renderChips() {
     const all = [`<button class="chip${!state.cat && !state.savedOnly ? ' is-active' : ''}" type="button" data-chip="">All ads</button>`]
-      .concat(CATEGORIES.map((c) =>
+      .concat(LOCAL_CATEGORIES.map((c) =>
         `<button class="chip${state.cat === c.slug ? ' is-active' : ''}" type="button" data-chip="${c.slug}" style="--ac:${c.accent}">${esc(c.name)}</button>`))
       .concat([`<button class="chip chip-saved${state.savedOnly ? ' is-active' : ''}" type="button" data-chip="__saved">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21 12 16.5 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
@@ -145,8 +173,17 @@
   });
 
   /* ---------- listing card ---------- */
+  const coverHTML = (item) => {
+    const cat = catBySlug(item.category) || LOCAL_CATEGORIES[0];
+    if (item.image) return `<img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy" />`;
+    return `<div class="cover-ph" style="--c1:${cat.accent};--c2:${shade(cat.accent, -22)}">
+      <span class="ph-icon">${icon(cat.icon, 'ph-ic')}</span>
+      <span class="ph-label">${esc(cat.name)}</span>
+    </div>`;
+  };
+
   function cardHTML(item) {
-    const cat = catBySlug(item.category);
+    const cat = catBySlug(item.category) || LOCAL_CATEGORIES[0];
     const saved = favorites.has(item.id);
     const badges = [];
     if (item.featured) badges.push('<span class="badge badge-featured">Featured</span>');
@@ -166,7 +203,7 @@
         <div class="card-meta">
           <span class="meta-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10.5c0 4.5-8 11.5-8 11.5S4 15 4 10.5a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10.5" r="2.6"/></svg>
-            ${esc(item.location)}
+            ${esc(item.location || item.area || '')}
           </span>
           <span class="meta-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -175,9 +212,9 @@
         </div>
         <div class="card-foot">
           <span class="card-cat" style="--ac:${cat.accent}">${icon(cat.icon)} ${esc(cat.name)}</span>
-          <span class="card-seller">${item.seller.verified
+          <span class="card-seller">${item.seller && item.seller.verified
             ? '<svg class="v-badge" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified seller"><path d="M12 2 9.9 4.6l-3-.3-.4 3L4 9.4l1.4 2.7L4 14.8l2.5 2.1.4 3 3-.3L12 22l2.1-2.4 3 .3.4-3L20 14.8l-1.4-2.7L20 9.4l-2.5-2.1-.4-3-3 .3Z"/><path d="m10.6 14.9-2.1-2.1 1.1-1.1 1 1 3.2-3.2 1.1 1.1Z" fill="#fff"/></svg>'
-            : ''}${esc(item.seller.name)}</span>
+            : ''}${esc(item.seller ? item.seller.name : '')}</span>
         </div>
       </div>
     </article>`;
@@ -185,14 +222,16 @@
 
   function getFiltered() {
     const q = state.q.trim().toLowerCase();
-    let list = LISTINGS.filter((item) => {
+    let list = allListings.filter((item) => {
       if (state.cat && item.category !== state.cat) return false;
+      if (state.area && item.area !== state.area) return false;
       if (state.condition && item.condition !== state.condition) return false;
       if (state.featuredOnly && !item.featured) return false;
       if (state.savedOnly && !favorites.has(item.id)) return false;
       if (q) {
-        const hay = (item.title + ' ' + item.description + ' ' + item.location + ' ' +
-          catBySlug(item.category).name).toLowerCase();
+        const cat = catBySlug(item.category);
+        const hay = (item.title + ' ' + (item.description || '') + ' ' + (item.location || '') +
+          ' ' + (item.area || '') + ' ' + (cat ? cat.name : '')).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -219,6 +258,7 @@
     emptyState.hidden = filtered.length !== 0;
     loadMoreBtn.hidden = filtered.length <= state.page;
     observeReveals(grid);
+    if (map && state.view === 'map') renderMarkers();
   }
 
   loadMoreBtn.addEventListener('click', () => {
@@ -228,11 +268,7 @@
 
   grid.addEventListener('click', (e) => {
     const fav = e.target.closest('[data-fav]');
-    if (fav) {
-      e.stopPropagation();
-      toggleFav(Number(fav.dataset.fav));
-      return;
-    }
+    if (fav) { e.stopPropagation(); toggleFav(Number(fav.dataset.fav)); return; }
     const card = e.target.closest('.listing-card');
     if (card) openDetail(Number(card.dataset.id));
   });
@@ -246,8 +282,8 @@
     if (favorites.has(id)) { favorites.delete(id); toast('Removed from saved ads'); }
     else { favorites.add(id); toast('Saved — find it under the Saved filter', 'ok'); }
     saveFavs();
-    $('#saved-count').textContent = favorites.size;
-    // update heart states in place
+    syncFavs();
+    updateSavedCount();
     $$(`[data-fav="${id}"]`).forEach((h) => {
       const on = favorites.has(id);
       h.classList.toggle('is-on', on);
@@ -258,19 +294,78 @@
   }
   $('#saved-btn').addEventListener('click', () => {
     state.savedOnly = !state.savedOnly;
-    if (state.savedOnly) state.cat = '';
+    if (state.savedOnly) { state.cat = ''; state.area = ''; }
     syncFilterUI();
     renderListings();
     document.getElementById('browse').scrollIntoView({ behavior: 'smooth' });
   });
 
+  /* ---------- map view ---------- */
+  let map = null;
+  let markers = [];
+
+  function initMap() {
+    if (map) return true;
+    if (typeof L === 'undefined') return false;
+    try {
+      map = L.map('map', { scrollWheelZoom: false }).setView([0.3476, 32.5825], 11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function renderMarkers() {
+    if (!map) return;
+    markers.forEach((m) => map.removeLayer(m));
+    markers = [];
+    getFiltered().forEach((item) => {
+      if (item.lat == null || item.lng == null) return;
+      const cat = catBySlug(item.category) || LOCAL_CATEGORIES[0];
+      const marker = L.circleMarker([item.lat, item.lng], {
+        radius: 15, color: '#ffffff', weight: 2, fillColor: cat.accent, fillOpacity: 1
+      }).addTo(map);
+      marker.bindTooltip(
+        `<strong>${esc(item.title)}</strong><br><span style="font-weight:700">${fmtPrice(item)}</span>`,
+        { direction: 'top', offset: [0, -12], className: 'map-tip' }
+      );
+      marker.on('click', () => openDetail(item.id));
+      markers.push(marker);
+    });
+    if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.12));
+  }
+
+  function setView(v) {
+    state.view = v;
+    $('#view-grid').classList.toggle('is-active', v === 'grid');
+    $('#view-map').classList.toggle('is-active', v === 'map');
+    $('#grid-view').hidden = v !== 'grid';
+    const mapView = $('#map-view');
+    mapView.hidden = v !== 'map';
+    if (v === 'map') {
+      const ok = initMap();
+      $('#map-fallback').hidden = ok;
+      if (ok) {
+        renderMarkers();
+        setTimeout(() => { if (map) map.invalidateSize(); }, 80);
+      }
+    }
+  }
+  $('#view-grid').addEventListener('click', () => setView('grid'));
+  $('#view-map').addEventListener('click', () => setView('map'));
+  const mapBack = $('#map-back');
+  if (mapBack) mapBack.addEventListener('click', () => setView('grid'));
+
   /* ---------- filter bar ---------- */
-  const fQ = $('#filter-q'), fCat = $('#filter-cat'), fSort = $('#filter-sort'),
-        fCond = $('#filter-condition'), fFeat = $('#filter-featured');
+  const fQ = $('#filter-q'), fCat = $('#filter-cat'), fArea = $('#filter-area'),
+        fSort = $('#filter-sort'), fCond = $('#filter-condition'), fFeat = $('#filter-featured');
 
   function syncFilterUI() {
     fQ.value = state.q;
     fCat.value = state.cat;
+    fArea.value = state.area;
     fSort.value = state.sort;
     fCond.value = state.condition;
     fFeat.checked = state.featuredOnly;
@@ -283,12 +378,13 @@
     debounce = setTimeout(() => { state.q = fQ.value; state.page = 9; renderListings(); }, 180);
   });
   fCat.addEventListener('change', () => { state.cat = fCat.value; state.savedOnly = false; state.page = 9; syncFilterUI(); renderListings(); });
+  fArea.addEventListener('change', () => { state.area = fArea.value; state.page = 9; renderListings(); });
   fSort.addEventListener('change', () => { state.sort = fSort.value; renderListings(); });
   fCond.addEventListener('change', () => { state.condition = fCond.value; state.page = 9; renderListings(); });
   fFeat.addEventListener('change', () => { state.featuredOnly = fFeat.checked; state.page = 9; renderListings(); });
 
   function resetFilters() {
-    state.q = ''; state.cat = ''; state.sort = 'new'; state.condition = '';
+    state.q = ''; state.cat = ''; state.area = ''; state.sort = 'new'; state.condition = '';
     state.featuredOnly = false; state.savedOnly = false; state.page = 9;
     syncFilterUI();
     renderListings();
@@ -301,7 +397,7 @@
     e.preventDefault();
     state.q = $('#hero-q').value.trim();
     if ($('#hero-loc').value.trim()) {
-      state.q = (state.q ? state.q + ' ' : '') + $('#hero-loc').value.trim();
+      state.area = $('#hero-loc').value.trim();
     }
     state.cat = $('#hero-cat').value;
     state.savedOnly = false;
@@ -314,7 +410,7 @@
   $$('.hero-tags [data-quick]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.q = btn.dataset.quick;
-      state.cat = ''; state.savedOnly = false; state.page = 9;
+      state.cat = ''; state.area = ''; state.savedOnly = false; state.page = 9;
       syncFilterUI();
       renderListings();
       document.getElementById('browse').scrollIntoView({ behavior: 'smooth' });
@@ -327,9 +423,9 @@
   let lastFocus = null;
 
   function openDetail(id) {
-    const item = LISTINGS.find((l) => l.id === id);
+    const item = allListings.find((l) => l.id === id);
     if (!item) return;
-    const cat = catBySlug(item.category);
+    const cat = catBySlug(item.category) || LOCAL_CATEGORIES[0];
     const saved = favorites.has(item.id);
     const attrs = Object.entries(item.attrs || {}).map(([k, v]) =>
       `<div class="attr"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
@@ -351,13 +447,13 @@
             <span class="badge badge-cat" style="--ac:${cat.accent}">${icon(cat.icon)} ${esc(cat.name)}</span>
           </div>
           <h2 id="detail-title">${esc(item.title)}</h2>
-          <div class="detail-price">${item.price === 0 ? 'Free' : '$' + item.price.toLocaleString('en-US')}<small>${item.unit || ''}</small></div>
+          <div class="detail-price">${item.price ? money(item.price) : 'Free'}<small>${item.unit || ''}</small></div>
           <ul class="detail-meta">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10.5c0 4.5-8 11.5-8 11.5S4 15 4 10.5a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10.5" r="2.6"/></svg>${esc(item.location)}</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10.5c0 4.5-8 11.5-8 11.5S4 15 4 10.5a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10.5" r="2.6"/></svg>${esc(item.location || item.area || '')}</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Posted ${timeAgo(item.posted)}</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 10 4.1-1.6 7-5.6 7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>${item.seller.verified ? 'Verified seller' : 'Unverified seller'}</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 10 4.1-1.6 7-5.6 7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>${item.seller && item.seller.verified ? 'Verified seller' : 'Unverified seller'}</li>
           </ul>
-          <p class="detail-desc">${esc(item.description)}</p>
+          <p class="detail-desc">${esc(item.description || '')}</p>
           <div class="detail-actions">
             <button class="btn btn-primary" type="button" id="detail-contact">Contact seller</button>
             <button class="btn btn-outline" type="button" data-fav="${item.id}">
@@ -370,13 +466,13 @@
 
       ${attrs ? `<div class="detail-attrs"><h4>Details</h4><dl class="attr-grid">${attrs}</dl></div>` : ''}
 
-      <div class="detail-seller">
+      ${item.seller ? `<div class="detail-seller">
         <span class="avatar avatar-lg" style="--av:${cat.accent}">${esc(initials(item.seller.name))}</span>
         <div class="seller-info">
           <strong>${esc(item.seller.name)}</strong>
-          <small>${item.seller.company ? 'Business seller · ' : ''}${item.seller.rating ? '★ ' + item.seller.rating.toFixed(1) + ' · ' + item.seller.reviews + ' reviews · ' : ''}replies ${esc(item.seller.response)}</small>
+          <small>${item.seller.company ? 'Business seller · ' : ''}${item.seller.rating ? '★ ' + Number(item.seller.rating).toFixed(1) + ' · ' + item.seller.reviews + ' reviews · ' : ''}replies ${esc(item.seller.response || 'soon')}</small>
         </div>
-      </div>
+      </div>` : ''}
 
       <div class="safety-note">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 10 4.1-1.6 7-5.6 7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -384,7 +480,7 @@
       </div>
 
       <div class="contact-block" id="contact-block">
-        <h4>Message ${esc(item.seller.name)}</h4>
+        <h4>Message ${esc(item.seller ? item.seller.name : 'seller')}</h4>
         <form id="contact-form">
           <div class="field-row">
             <div class="field"><label for="cf-name">Your name</label><input type="text" id="cf-name" required placeholder="Full name" /></div>
@@ -403,32 +499,31 @@
 
     $('#detail-contact').addEventListener('click', () => {
       $('#contact-block').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => $('#cf-name').focus(), 350);
+      setTimeout(() => { const f = $('#cf-name'); if (f) f.focus(); }, 350);
     });
-    detailBody.querySelector('[data-fav]').addEventListener('click', (e) => {
+    const favBtn = detailBody.querySelector('[data-fav]');
+    favBtn.addEventListener('click', () => {
       toggleFav(item.id);
-      e.currentTarget.innerHTML = (favorites.has(item.id)
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21 12 16.5 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg> Saved'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21 12 16.5 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg> Save ad');
+      const on = favorites.has(item.id);
+      favBtn.innerHTML = (on ? 'Saved' : 'Save ad') +
+        ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M19 21 12 16.5 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>';
     });
     $('#contact-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = $('#cf-name').value.trim();
+      const email = $('#cf-email').value.trim();
       const msg = $('#cf-msg').value.trim();
       if (!name || !msg) { toast('Please add your name and a message', 'warn'); return; }
+      if (usingAPI) Api.sendContact({ listingId: item.id, name, email, message: msg }).catch(() => {});
       $('#contact-block').innerHTML = `
         <div class="contact-sent">
           <div class="success-icon success-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></div>
-          <h4>Message sent to ${esc(item.seller.name)}</h4>
-          <p>${esc(item.seller.name)} usually replies ${esc(item.seller.response)}. Keep an eye on your inbox.</p>
+          <h4>Message sent to ${esc(item.seller ? item.seller.name : 'seller')}</h4>
+          <p>${esc(item.seller ? item.seller.name : 'The seller')} usually replies ${esc(item.seller && item.seller.response ? item.seller.response : 'soon')}. Keep an eye on your inbox.</p>
           <button class="btn btn-outline" type="button" data-close-modal>Close</button>
         </div>`;
       toast('Message sent', 'ok');
     });
-  }
-
-  function initials(name) {
-    return name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   }
 
   /* ---------- post ad modal ---------- */
@@ -471,9 +566,8 @@
       mark('#pf-loc', $('#pf-loc').value.trim().length >= 2);
       mark('#pf-desc', $('#pf-desc').value.trim().length >= 10);
     } else if (n === 3) {
-      const email = $('#pf-email').value.trim();
       mark('#pf-name', $('#pf-name').value.trim().length >= 2);
-      mark('#pf-email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+      mark('#pf-email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#pf-email').value.trim()));
       mark('#pf-agree', $('#pf-agree').checked);
     }
     const err = $(`[data-error="${n}"]`, postForm);
@@ -507,42 +601,50 @@
       : 'Click to upload or drag photos here';
   }
 
-  function publishAd() {
+  async function publishAd() {
     const title = $('#pf-title').value.trim();
     const cat = $('#pf-cat').value;
-    const price = Number($('#pf-price').value) || 0;
-    const cond = $('#pf-condition').value;
-    const loc = $('#pf-loc').value.trim();
-    const desc = $('#pf-desc').value.trim();
-    const name = $('#pf-name').value.trim();
-
-    const item = {
-      id: Date.now(),
-      title, category: cat, price,
+    const data = {
+      title,
+      category: cat,
+      price: Number($('#pf-price').value) || 0,
       unit: cat === 'jobs' ? '/yr' : (cat === 'property' ? '/mo' : ''),
-      location: loc,
-      condition: cat === 'jobs' || cat === 'property' ? '—' : cond,
-      posted: new Date().toISOString(),
-      featured: false,
+      area: $('#pf-loc').value.trim(),
+      location: $('#pf-loc').value.trim(),
+      condition: (cat === 'jobs' || cat === 'property') ? '—' : $('#pf-condition').value,
+      description: $('#pf-desc').value.trim(),
       image: postedPhotos[0] ? URL.createObjectURL(postedPhotos[0]) : null,
-      description: desc,
-      attrs: { Condition: cond },
-      seller: { name, rating: null, reviews: 0, response: 'soon', verified: false }
+      seller: { name: $('#pf-name').value.trim() }
     };
-    LISTINGS.unshift(item);
 
+    if (usingAPI) {
+      try {
+        await Api.createListing(data);
+        await loadRemote();
+        showPostSuccess(title, cat);
+        return;
+      } catch (e) {
+        toast('Server unreachable — saved locally instead', 'warn');
+      }
+    }
+    allListings.unshift(Object.assign({ id: Date.now(), posted: new Date().toISOString(), featured: false, attrs: {} }, data));
+    showPostSuccess(title, cat);
+  }
+
+  function showPostSuccess(title, cat) {
     postForm.hidden = true;
     $('#post-success').hidden = false;
-    $('#post-success-text').textContent = `"${title}" is live in ${catBySlug(cat).name}. Buyers can find it right away.`;
-    state.cat = ''; state.q = ''; state.savedOnly = false; state.page = 9; state.sort = 'new';
+    $('#post-success-text').textContent = `"${title}" is live in ${(catBySlug(cat) || {}).name || 'the directory'}. Buyers can find it right away.`;
+    state.cat = ''; state.area = ''; state.q = ''; state.savedOnly = false; state.page = 9; state.sort = 'new';
     syncFilterUI();
     renderListings();
+    renderCategoryGrid();
   }
 
   $('#post-view').addEventListener('click', () => {
     closeModal(postModal);
-    const first = LISTINGS[0];
-    setTimeout(() => openDetail(first.id), 120);
+    const first = allListings[0];
+    setTimeout(() => { if (first) openDetail(first.id); }, 140);
   });
 
   /* ---------- modal plumbing ---------- */
@@ -570,7 +672,6 @@
   $$('[data-open-post]').forEach((b) => {
     b.addEventListener('click', (e) => {
       if (b.tagName === 'A') e.preventDefault();
-      // reset the wizard each time
       postForm.reset();
       postedPhotos.length = 0;
       renderPhotoThumbs();
@@ -582,7 +683,7 @@
       postForm.hidden = false;
       setStep(1);
       openModal(postModal);
-      setTimeout(() => $('#pf-cat').focus(), 200);
+      setTimeout(() => { const f = $('#pf-cat'); if (f) f.focus(); }, 200);
     });
   });
 
@@ -626,6 +727,7 @@
   /* ---------- animated counters ---------- */
   function animateCounts() {
     $$('[data-count]').forEach((el) => {
+      if (el.id === 'stat-live') return; // set directly from the directory
       const target = Number(el.dataset.count);
       const dur = 1400;
       const t0 = performance.now();
@@ -639,10 +741,46 @@
     });
   }
 
+  /* ---------- remote data ---------- */
+  async function loadRemote() {
+    if (!window.Api || !(await Api.init())) return false;
+    try {
+      const res = await Api.getListings({ limit: 200 });
+      if (res && Array.isArray(res.listings) && res.listings.length) {
+        allListings = res.listings;
+        usingAPI = true;
+        if (Api.deviceId) {
+          try {
+            const ids = await Api.getFavourites(Api.deviceId);
+            ids.forEach((id) => { if (allListings.some((l) => l.id === id)) favorites.add(id); });
+            saveFavs();
+          } catch (e) {}
+        }
+        try {
+          const meta = await Api.getMeta();
+          if (meta && Array.isArray(meta.areas)) fillAreas(meta.areas);
+        } catch (e) {}
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   /* ---------- boot ---------- */
-  renderChips();
-  renderListings();
-  observeReveals(document);
-  $('#saved-count').textContent = favorites.size;
-  animateCounts();
+  (async function boot() {
+    await loadRemote();
+    renderCategoryGrid();
+    renderChips();
+    syncFilterUI();
+    renderListings();
+    observeReveals(document);
+    updateSavedCount();
+    animateCounts();
+    const live = $('#stat-live');
+    if (live) {
+      const n = allListings.length;
+      live.dataset.count = n;
+      live.textContent = n.toLocaleString('en-US');
+    }
+  })();
 })();
