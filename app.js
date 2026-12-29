@@ -183,11 +183,22 @@
   });
 
   /* ---------- listing card ---------- */
+  /* Wallpapers used behind ads that have no photo of their own. */
+  const PHOTO_BGS = [
+    'assets/bg/bg-hello-curl.jpg',
+    'assets/bg/bg-yellow-peel.jpg',
+    'assets/bg/bg-yellow-curl.jpg',
+    'assets/bg/bg-orange-dots.jpg',
+    'assets/bg/bg-sunset-peel.jpg',
+    'assets/bg/bg-red-mic.jpg',
+    'assets/bg/bg-navy-wave.jpg'
+  ];
+  const photoBg = (item) => PHOTO_BGS[Math.abs(Number(item.id) || 0) % PHOTO_BGS.length];
+
   const coverHTML = (item) => {
     const cat = catBySlug(item.category) || LOCAL_CATEGORIES[0];
     if (item.image) return `<img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy" />`;
-    return `<div class="cover-ph" style="--c1:${cat.accent};--c2:${shade(cat.accent, -22)}">
-      <span class="ph-icon">${icon(cat.icon, 'ph-ic')}</span>
+    return `<div class="cover-photo" style="background-image:url('${photoBg(item)}')" role="img" aria-label="${esc(cat.name)} illustration">
       <span class="ph-label">${esc(cat.name)}</span>
     </div>`;
   };
@@ -450,8 +461,7 @@
         <div class="detail-cover">
           ${item.image
             ? `<img src="${esc(item.image)}" alt="${esc(item.title)}" />`
-            : `<div class="cover-ph cover-ph-lg" style="--c1:${cat.accent};--c2:${shade(cat.accent, -22)}">
-                 <span class="ph-icon">${icon(cat.icon, 'ph-ic')}</span>
+            : `<div class="cover-photo" style="background-image:url('${photoBg(item)}')" role="img" aria-label="${esc(cat.name)} illustration">
                  <span class="ph-label">${esc(cat.name)}</span>
                </div>`}
         </div>
