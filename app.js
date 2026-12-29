@@ -281,6 +281,7 @@
     loadMoreBtn.hidden = filtered.length <= state.page;
     observeReveals(grid);
     if (map && state.view === 'map') renderMarkers();
+    renderBoard();
   }
 
   loadMoreBtn.addEventListener('click', () => {
@@ -379,6 +380,8 @@
   $('#view-map').addEventListener('click', () => setView('map'));
   const mapBack = $('#map-back');
   if (mapBack) mapBack.addEventListener('click', () => setView('grid'));
+  const exploreMap = $('#explore-map');
+  if (exploreMap) exploreMap.addEventListener('click', () => setView('map'));
 
   /* ---------- filter bar ---------- */
   const fQ = $('#filter-q'), fCat = $('#filter-cat'), fCountry = $('#filter-country'),
@@ -767,6 +770,46 @@
     });
   }
 
+
+  /* ---------- hero board (fresh ads, DaviGoo-style) ---------- */
+  function renderBoard() {
+    const wrap = $('#board-rows');
+    if (!wrap) return;
+    const latest = allListings.slice().sort((a, b) => new Date(b.posted) - new Date(a.posted)).slice(0, 5);
+    if (!latest.length) { wrap.innerHTML = '<div class="board-empty">No ads yet today.</div>'; return; }
+    wrap.innerHTML = latest.map((item) => {
+      const d = new Date(item.posted);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const cat = catBySlug(item.category);
+      return `<button type="button" class="board-row" data-board-id="${item.id}">
+        <span class="board-time">${hh}:${mm}</span>
+        <span class="board-main">
+          <span class="board-title">${esc(item.title)}</span>
+          <span class="board-sub">${esc(item.location || item.area || '')}${cat ? ' · ' + esc(cat.name) : ''}</span>
+        </span>
+        <span class="board-price">${fmtPrice(item)}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function startBoardClock() {
+    const el = $('#board-clock');
+    if (!el) return;
+    const tick = () => {
+      const d = new Date();
+      el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  const boardWrap = $('#board-rows');
+  if (boardWrap) boardWrap.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-board-id]');
+    if (row) openDetail(Number(row.dataset.boardId));
+  });
+
   /* ---------- remote data ---------- */
   async function loadRemote() {
     if (!window.Api || !(await Api.init())) return false;
@@ -800,6 +843,7 @@
     renderChips();
     syncFilterUI();
     renderListings();
+    startBoardClock();
     observeReveals(document);
     updateSavedCount();
     animateCounts();

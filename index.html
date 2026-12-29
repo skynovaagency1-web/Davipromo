@@ -8,19 +8,15 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
-<!-- ambient background -->
-<div class="bg-decor" aria-hidden="true">
-  <span class="blob blob-a"></span>
-  <span class="blob blob-b"></span>
-  <span class="grid-overlay"></span>
-</div>
+<!-- announcement bar -->
+<div class="topbar">Europe pilot is open — <a href="#pricing">post your first ad free</a></div>
 
 <!-- ============ HEADER ============ -->
 <header class="site-header" id="site-header">
@@ -72,10 +68,11 @@
       <div class="hero-copy">
         <span class="eyebrow pill reveal">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Classifieds across Europe, in one place
+          Fresh ads across Europe, every hour
         </span>
-        <h1 class="reveal">Find it. Sell it. <span class="grad-text">Right near you.</span></h1>
-        <p class="hero-sub reveal">Listingly is the directory that makes buying and selling feel effortless — every category, every neighbourhood, one clean place. Post your first ad in two minutes.</p>
+        <h1 class="reveal">Find it near you,<br /><span class="grad-text">sell it today.</span></h1>
+        <p class="hero-sub reveal">Listingly connects buyers and sellers across Europe — every category, every city, one clean place.</p>
+        <p class="hero-trust reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 9.5 17.5 4 12"/></svg>The price is shown before you ever message the seller.</p>
 
         <form class="hero-search reveal" id="hero-form" autocomplete="off">
           <div class="hs-field hs-q">
@@ -114,29 +111,41 @@
         </dl>
       </div>
 
-      <div class="hero-media reveal">
-        <div class="hero-frame">
-          <img src="assets/hero.jpg" alt="Person browsing a classified ads app on a phone in a bright apartment" width="1248" height="832" />
-          <div class="float-card float-a">
-            <span class="fc-icon fc-green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
-            </span>
-            <div><strong>Ad sold</strong><small>Emerald sofa · $350</small></div>
-          </div>
-          <div class="float-card float-b">
-            <span class="fc-icon fc-violet">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 8.7l5.4-.8Z"/></svg>
-            </span>
-            <div><strong>Verified seller</strong><small>Response in ~1 hour</small></div>
-          </div>
-          <div class="float-card float-c">
-            <span class="fc-icon fc-amber">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8c0-1.7 2.2-3 5-3s5 1.3 5 3-2.2 3-5 3-5 1.3-5 3 2.2 3 5 3 5-1.3 5-3"/></svg>
-            </span>
-            <div><strong>Price upfront</strong><small>No haggling surprises</small></div>
-          </div>
+            <div class="hero-board reveal" id="board">
+        <div class="board-head">
+          <span class="board-label">Fresh ads · Europe</span>
+          <span class="board-clock" id="board-clock">--:--:--</span>
         </div>
+        <div class="board-rows" id="board-rows"></div>
+        <div class="board-foot"><a href="#browse">See the full directory</a></div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ TRUST STRIP ============ -->
+  <section class="trust-strip">
+    <div class="container trust-grid">
+      <article class="safety-card reveal">
+        <div class="safety-icon si-amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h9l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.8" cy="7.8" r="1.3" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <h3>Price shown upfront</h3>
+        <p>Every ad displays its price before you message. The number you see is the number you pay — no surprises on arrival.</p>
+      </article>
+      <article class="safety-card reveal">
+        <div class="safety-icon si-green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 10 4.1-1.6 7-5.6 7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h3>Verified sellers</h3>
+        <p>Identity, phone and email are checked by our team before a seller can list. Look for the badge.</p>
+      </article>
+      <article class="safety-card reveal">
+        <div class="safety-icon si-violet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l2-5.2a8.4 8.4 0 0 1-.9-3.8 8.4 8.4 0 0 1 8.5-8.5 8.4 8.4 0 0 1 8.4 8.5Z"/></svg>
+        </div>
+        <h3>Local support</h3>
+        <p>A real person in your region, reachable day or night if something about an ad feels off.</p>
+      </article>
     </div>
   </section>
 
@@ -145,8 +154,8 @@
     <div class="container">
       <div class="section-head reveal">
         <div>
-          <span class="eyebrow">Browse the directory</span>
-          <h2>Every category, one tap away</h2>
+          <span class="eyebrow">01 · Categories</span>
+          <h2>Every category, one tap away.</h2>
           <p>From your first car to your first hire — pick a lane and start exploring.</p>
         </div>
         <a class="btn btn-ghost" href="#browse">View all ads
@@ -162,8 +171,8 @@
     <div class="container">
       <div class="section-head reveal">
         <div>
-          <span class="eyebrow">Featured this week</span>
-          <h2>Fresh from the directory</h2>
+          <span class="eyebrow">02 · Fresh ads</span>
+          <h2>Fresh ads, from your neighbours.</h2>
           <p>Hand-picked ads from verified sellers. Tap any card for the full story.</p>
         </div>
         <div class="browse-tools">
@@ -282,14 +291,14 @@
     <div class="container">
       <div class="section-head reveal">
         <div>
-          <span class="eyebrow">How it works</span>
-          <h2>Three steps, two minutes</h2>
+          <span class="eyebrow">03 · How it works</span>
+          <h2>Three steps, two minutes.</h2>
           <p>No accounts to chase, no forms that never end. Just list it and let buyers come to you.</p>
         </div>
       </div>
       <div class="steps-grid">
         <article class="step-card reveal">
-          <span class="step-num">01</span>
+          <span class="step-num">00:00</span>
           <div class="step-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
           </div>
@@ -297,7 +306,7 @@
           <p>Add a few photos, set your price and write two honest lines. Your ad goes live instantly.</p>
         </article>
         <article class="step-card reveal">
-          <span class="step-num">02</span>
+          <span class="step-num">+01:30</span>
           <div class="step-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l2-5.2a8.4 8.4 0 0 1-.9-3.8 8.4 8.4 0 0 1 8.5-8.5 8.4 8.4 0 0 1 8.4 8.5Z"/></svg>
           </div>
@@ -305,7 +314,7 @@
           <p>Messages arrive in one inbox. Verify who you're talking to and agree a safe meet-up spot.</p>
         </article>
         <article class="step-card reveal">
-          <span class="step-num">03</span>
+          <span class="step-num">+12:00</span>
           <div class="step-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 9.5 17.5 4 12"/></svg>
           </div>
@@ -313,6 +322,27 @@
           <p>Meet in a public place, check the item, pay securely. Mark it sold and leave a review.</p>
         </article>
       </div>
+
+    <div class="sides-grid reveal">
+      <article class="side-card">
+        <span class="side-label">For buyers</span>
+        <ol>
+          <li>Tell us what you want — search, or tap a city photo.</li>
+          <li>See the price before you message. No surprises on arrival.</li>
+          <li>Chat with a verified seller and agree a safe meet-up.</li>
+          <li>Meet, check the item, pay — then leave a review.</li>
+        </ol>
+      </article>
+      <article class="side-card">
+        <span class="side-label">For sellers</span>
+        <ol>
+          <li>Your profile (ID, phone, email) is verified first.</li>
+          <li>Post an ad in two minutes — photos, price, city.</li>
+          <li>Buyers message you; every reply lands in one inbox.</li>
+          <li>Hand over, get paid, and build your reputation.</li>
+        </ol>
+      </article>
+    </div>
     </div>
   </section>
 
@@ -321,8 +351,8 @@
     <div class="container">
       <div class="section-head reveal">
         <div>
-          <span class="eyebrow">Trust &amp; safety</span>
-          <h2>Built so strangers feel like neighbours</h2>
+          <span class="eyebrow">04 · Trust &amp; safety</span>
+          <h2>Strangers, treated like neighbours.</h2>
           <p>Every listing and every conversation is covered by the same four promises.</p>
         </div>
       </div>
@@ -364,7 +394,7 @@
     <div class="container">
       <div class="section-head reveal">
         <div>
-          <span class="eyebrow">Pricing</span>
+          <span class="eyebrow">05 · Pricing</span>
           <h2>Start free. Upgrade when it sells.</h2>
           <p>Every plan includes unlimited browsing and messaging. Only pay to stand out.</p>
         </div>
@@ -420,8 +450,8 @@
     <div class="container">
       <div class="section-head reveal">
         <div>
-          <span class="eyebrow">Word of mouth</span>
-          <h2>Loved by people who just wanted it sold</h2>
+          <span class="eyebrow">06 · Stories</span>
+          <h2>Loved by people who just wanted it gone.</h2>
         </div>
       </div>
       <div class="quotes-grid">
@@ -444,12 +474,23 @@
     </div>
   </section>
 
-  <!-- ============ HELLO BAND ============ -->
-  <section class="hello-band">
-    <div class="container hello-inner reveal">
-      <h2>Say hello to your next find</h2>
-      <p>New ads land every hour — from sofas in Barcelona to studio flats in Berlin. Post yours free and let Europe come to you.</p>
-      <button class="btn btn-light btn-lg" type="button" data-open-post>Post an ad — it's free</button>
+  <!-- ============ KEEP EXPLORING ============ -->
+  <section class="section explore">
+    <div class="container">
+      <div class="section-head reveal">
+        <div>
+          <span class="eyebrow">07 · Keep exploring</span>
+          <h2>Continue the visit.</h2>
+        </div>
+      </div>
+      <div class="explore-list reveal">
+        <a class="explore-row" href="#browse"><span><strong>Browse ads</strong><small>Vehicles, homes, jobs and more — priced upfront.</small></span><span class="explore-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="explore-row" href="#browse" id="explore-map"><span><strong>See the map</strong><small>Every ad on a map of Europe, prices on the pins.</small></span><span class="explore-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="explore-row" href="#how"><span><strong>How it works</strong><small>Three steps, two minutes, from listing to sold.</small></span><span class="explore-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="explore-row" href="#safety"><span><strong>Safety</strong><small>Verified sellers, secure payments, human support.</small></span><span class="explore-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="explore-row" href="#pricing"><span><strong>Pricing</strong><small>Start free. Upgrade when it sells.</small></span><span class="explore-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <button type="button" class="explore-row" data-open-post><span><strong>Post an ad</strong><small>Free in two minutes — your first sale is waiting.</small></span><span class="explore-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+      </div>
     </div>
   </section>
 
