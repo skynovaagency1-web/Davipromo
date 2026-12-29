@@ -73,7 +73,7 @@
   /* ---------- state ---------- */
   const state = {
     q: '', cat: '', country: '', area: '', sort: 'new', condition: '',
-    featuredOnly: false, savedOnly: false, page: 9, view: 'grid'
+    featuredOnly: false, verifiedOnly: false, savedOnly: false, page: 9, view: 'grid'
   };
 
   let allListings = LOCAL_LISTINGS.slice();
@@ -135,7 +135,29 @@
 
   /* ---------- category grid ---------- */
   const catGrid = $('#category-grid');
+  function renderSideCats() {
+    const wrap = $('#sidecats');
+    if (!wrap) return;
+    const rows = [{ slug: '', name: 'All categories' }].concat(LOCAL_CATEGORIES);
+    wrap.innerHTML = rows.map((c) => {
+      const n = c.slug ? allListings.filter((l) => l.category === c.slug).length : allListings.length;
+      const active = (state.cat || '') === c.slug;
+      return `<button type="button" class="side-link${active ? ' active' : ''}" data-sidecat="${c.slug}"><span>${esc(c.name)}</span><span class="n tnum">${n}</span></button>`;
+    }).join('');
+  }
+
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-sidecat]');
+    if (!link) return;
+    state.cat = link.dataset.sidecat;
+    state.savedOnly = false;
+    state.page = 9;
+    syncFilterUI();
+    renderListings();
+  });
+
   function renderCategoryGrid() {
+    if (!catGrid) return;
     catGrid.innerHTML = LOCAL_CATEGORIES.map((c) => {
       const count = allListings.filter((l) => l.category === c.slug).length;
       return `<button class="cat-card reveal" type="button" data-cat="${c.slug}" style="--ac:${c.accent}">
@@ -151,7 +173,7 @@
     observeReveals(catGrid);
   }
 
-  catGrid.addEventListener('click', (e) => {
+  if (catGrid) catGrid.addEventListener('click', (e) => {
     const card = e.target.closest('[data-cat]');
     if (!card) return;
     state.cat = card.dataset.cat;
@@ -249,6 +271,7 @@
       if (state.area && item.area !== state.area) return false;
       if (state.condition && item.condition !== state.condition) return false;
       if (state.featuredOnly && !item.featured) return false;
+      if (state.verifiedOnly && !(item.seller && item.seller.verified)) return false;
       if (state.savedOnly && !favorites.has(item.id)) return false;
       if (q) {
         const cat = catBySlug(item.category);
@@ -282,6 +305,7 @@
     observeReveals(grid);
     if (map && state.view === 'map') renderMarkers();
     renderBoard();
+    renderSideCats();
   }
 
   loadMoreBtn.addEventListener('click', () => {
@@ -386,7 +410,7 @@
   /* ---------- filter bar ---------- */
   const fQ = $('#filter-q'), fCat = $('#filter-cat'), fCountry = $('#filter-country'),
         fArea = $('#filter-area'), fSort = $('#filter-sort'),
-        fCond = $('#filter-condition'), fFeat = $('#filter-featured');
+        fCond = $('#filter-condition'), fFeat = $('#filter-featured'), fVer = $('#filter-verified');
 
   function syncFilterUI() {
     fQ.value = state.q;
@@ -396,6 +420,7 @@
     fSort.value = state.sort;
     fCond.value = state.condition;
     fFeat.checked = state.featuredOnly;
+    if (fVer) fVer.checked = state.verifiedOnly;
     renderChips();
   }
 
@@ -410,10 +435,11 @@
   fSort.addEventListener('change', () => { state.sort = fSort.value; renderListings(); });
   fCond.addEventListener('change', () => { state.condition = fCond.value; state.page = 9; renderListings(); });
   fFeat.addEventListener('change', () => { state.featuredOnly = fFeat.checked; state.page = 9; renderListings(); });
+  if (fVer) fVer.addEventListener('change', () => { state.verifiedOnly = fVer.checked; state.page = 9; renderListings(); });
 
   function resetFilters() {
     state.q = ''; state.cat = ''; state.country = ''; state.area = ''; state.sort = 'new'; state.condition = '';
-    state.featuredOnly = false; state.savedOnly = false; state.page = 9;
+    state.featuredOnly = false; state.verifiedOnly = false; state.savedOnly = false; state.page = 9;
     syncFilterUI();
     renderListings();
   }
