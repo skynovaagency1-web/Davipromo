@@ -1,9 +1,11 @@
 # Listingly — a classified ads directory
 
-A clean, modern directory of classified ads for **Kampala, Uganda** (prices in
-Ugx, areas across the metro). Browse twelve categories, search and filter
-listings, switch between grid and a live map, open rich detail pages, save
-favourites, and post an ad in a two-minute wizard.
+A clean, modern directory of classified ads across **Europe** (all prices in
+EUR €). Listings span eight countries — France, Germany, Spain, the United
+Kingdom, the Netherlands, Italy, Poland and Portugal — across 24 cities.
+Browse twelve categories, search and filter listings, switch between grid and
+a live map, open rich detail pages, save favourites, and post an ad in a
+two-minute wizard.
 
 The look takes inspiration from **21st.dev** (crisp cards, generous whitespace,
 subtle gradients) and **davigoo.com** (a warm, trustworthy, local-service tone —
@@ -29,7 +31,7 @@ falls back to the bundled `data.js` when `/api/health` is unreachable.
 | --- | --- |
 | `index.html` | The whole page: header, hero, categories, listings, map, pricing, footer, modals |
 | `styles.css` | Design system (light + dark themes), layout and responsive rules |
-| `data.js` | Categories, areas, icons and the seed directory (also the offline fallback) |
+| `data.js` | Categories, countries, cities, icons and the seed directory (also the offline fallback) |
 | `api.js` | Browser API client with automatic fallback to bundled data |
 | `app.js` | All interactivity: filters, favourites, map, modals, wizard, theme |
 | `server.js` | Dependency-free static host + REST API + JSON persistence |
@@ -38,12 +40,13 @@ falls back to the bundled `data.js` when `/api/health` is unreachable.
 
 ## Features
 
-- **Hero search** with category and area, plus popular quick searches
+- **Hero search** with category and city, plus popular quick searches
 - **12 categories** with live per-category counts and accent colours
-- **Area filter** across 12 Kampala-area locations, plus keyword, condition,
-  featured-only, saved-ads and four sort orders with load-more paging
-- **Grid ⇄ Map toggle** — Leaflet/OpenStreetMap map with price markers that follow
-  your filters; graceful offline fallback
+- **Country & city filters** across 8 European countries and 24 cities, plus
+  keyword, condition, featured-only, saved-ads and four sort orders with
+  load-more paging
+- **Grid ⇄ Map toggle** — Leaflet/OpenStreetMap map of Europe with price
+  markers that follow your filters; graceful offline fallback
 - **Listing detail modal** — photo, spec grid, seller card, safety tips and a
   contact form that posts to the API
 - **Post an ad wizard** — three validated steps, photo thumbnails, published to
@@ -58,8 +61,8 @@ falls back to the bundled `data.js` when `/api/health` is unreachable.
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | `/api/health` | Liveness probe (`{ ok, listings }`) |
-| GET | `/api/meta` | Categories, areas, currency and stats |
-| GET | `/api/listings` | List with `q`, `category`, `area`, `condition`, `sort`, `featured`, `limit`, `offset` |
+| GET | `/api/meta` | Categories, countries, cities, map home, currency and stats |
+| GET | `/api/listings` | List with `q`, `category`, `country`, `area`, `condition`, `sort`, `featured`, `limit`, `offset` |
 | GET | `/api/listings/:id` | One listing |
 | POST | `/api/listings` | Create a listing (validated) |
 | DELETE | `/api/listings/:id` | Delete a listing |
@@ -80,10 +83,11 @@ Append to `LISTINGS` in `data.js` (the seed used on first server run):
   id: 23,
   title: 'My great thing for sale',
   category: 'electronics',          // must match a CATEGORIES slug
-  price: 950000,                    // UGX; 0 renders as "Free"
+  price: 650,                       // EUR; 0 renders as "Free"
   unit: '',                         // '', '/mo', '/yr', '/hr'…
-  area: 'Kololo',                   // used by the area filter
-  location: 'Kololo, Kampala',
+  area: 'Paris',                    // city — drives the city/country filters
+  country: 'France',                // derived from the city when posted via the UI
+  location: 'Paris, France',
   condition: 'Like new',
   posted: '2026-12-29T10:00:00Z',
   featured: false,
@@ -91,7 +95,7 @@ Append to `LISTINGS` in `data.js` (the seed used on first server run):
   description: 'Honest details sell faster…',
   attrs: { Colour: 'Black', Warranty: '1 year' },
   seller: { name: 'Your Name', rating: 5.0, reviews: 3, response: '~1 hour', verified: true },
-  lat: 0.3280, lng: 32.5950         // map marker (defaults to Kampala Central)
+  lat: 48.8566, lng: 2.3522         // map marker (defaults to Europe centre)
 }
 ```
 

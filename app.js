@@ -14,8 +14,11 @@
   const LOCAL_CATEGORIES = (typeof CATEGORIES !== 'undefined') ? CATEGORIES : [];
   const LOCAL_ICONS      = (typeof ICONS !== 'undefined') ? ICONS : {};
   const LOCAL_LISTINGS   = (typeof LISTINGS !== 'undefined') ? LISTINGS : [];
-  const LOCAL_AREAS      = (typeof AREAS !== 'undefined') ? AREAS : [];
-  const CUR              = (typeof CURRENCY !== 'undefined') ? CURRENCY : { code: 'USD', label: '$' };
+  const LOCAL_CITIES     = (typeof CITIES !== 'undefined') ? CITIES : [];
+  const LOCAL_COUNTRIES  = (typeof COUNTRIES !== 'undefined') ? COUNTRIES : [];
+  const LOCAL_MAP_HOME   = (typeof MAP_HOME !== 'undefined') ? MAP_HOME : { center: [50.5, 10.5], zoom: 4 };
+  const CUR              = (typeof CURRENCY !== 'undefined') ? CURRENCY : { code: 'EUR', label: '€' };
+  const countryOfCity    = (typeof countryOf === 'function') ? countryOf : (() => '');
 
   /* ---------- helpers ---------- */
   const catBySlug = (slug) => LOCAL_CATEGORIES.find((c) => c.slug === slug);
@@ -33,7 +36,7 @@
     const base = abs >= 1e6
       ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
       : n.toLocaleString('en-US');
-    return CUR.label + ' ' + base;
+    return CUR.label + base;
   }
   function fmtPrice(item) {
     return item.price ? money(item.price) + (item.unit || '') : 'Free';
@@ -69,7 +72,7 @@
 
   /* ---------- state ---------- */
   const state = {
-    q: '', cat: '', area: '', sort: 'new', condition: '',
+    q: '', cat: '', country: '', area: '', sort: 'new', condition: '',
     featuredOnly: false, savedOnly: false, page: 9, view: 'grid'
   };
 
@@ -116,12 +119,19 @@
     if (el) el.insertAdjacentHTML('beforeend', catOptions);
   });
 
-  function fillAreas(areas) {
-    const opts = areas.map((a) => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join('');
+  function fillCities(cities) {
+    const opts = cities.map((c) => `<option value="${esc(c.name)}">${esc(c.name)} · ${esc(c.country)}</option>`).join('');
     const el = $('#filter-area');
-    if (el) el.innerHTML = '<option value="">All areas</option>' + opts;
+    if (el) el.innerHTML = '<option value="">All cities</option>' + opts;
   }
-  fillAreas(LOCAL_AREAS);
+  fillCities(LOCAL_CITIES);
+
+  function fillCountries(countries) {
+    const opts = countries.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+    const el = $('#filter-country');
+    if (el) el.innerHTML = '<option value="">All countries</option>' + opts;
+  }
+  fillCountries(LOCAL_COUNTRIES);
 
   /* ---------- category grid ---------- */
   const catGrid = $('#category-grid');
@@ -224,6 +234,7 @@
     const q = state.q.trim().toLowerCase();
     let list = allListings.filter((item) => {
       if (state.cat && item.category !== state.cat) return false;
+      if (state.country && item.country !== state.country) return false;
       if (state.area && item.area !== state.area) return false;
       if (state.condition && item.condition !== state.condition) return false;
       if (state.featuredOnly && !item.featured) return false;
@@ -294,7 +305,7 @@
   }
   $('#saved-btn').addEventListener('click', () => {
     state.savedOnly = !state.savedOnly;
-    if (state.savedOnly) { state.cat = ''; state.area = ''; }
+    if (state.savedOnly) { state.cat = ''; state.country = ''; state.area = ''; }
     syncFilterUI();
     renderListings();
     document.getElementById('browse').scrollIntoView({ behavior: 'smooth' });
@@ -308,7 +319,7 @@
     if (map) return true;
     if (typeof L === 'undefined') return false;
     try {
-      map = L.map('map', { scrollWheelZoom: false }).setView([0.3476, 32.5825], 11);
+      map = L.map('map', { scrollWheelZoom: false }).setView(LOCAL_MAP_HOME.center, LOCAL_MAP_HOME.zoom);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
@@ -359,12 +370,14 @@
   if (mapBack) mapBack.addEventListener('click', () => setView('grid'));
 
   /* ---------- filter bar ---------- */
-  const fQ = $('#filter-q'), fCat = $('#filter-cat'), fArea = $('#filter-area'),
-        fSort = $('#filter-sort'), fCond = $('#filter-condition'), fFeat = $('#filter-featured');
+  const fQ = $('#filter-q'), fCat = $('#filter-cat'), fCountry = $('#filter-country'),
+        fArea = $('#filter-area'), fSort = $('#filter-sort'),
+        fCond = $('#filter-condition'), fFeat = $('#filter-featured');
 
   function syncFilterUI() {
     fQ.value = state.q;
     fCat.value = state.cat;
+    fCountry.value = state.country;
     fArea.value = state.area;
     fSort.value = state.sort;
     fCond.value = state.condition;
@@ -378,13 +391,14 @@
     debounce = setTimeout(() => { state.q = fQ.value; state.page = 9; renderListings(); }, 180);
   });
   fCat.addEventListener('change', () => { state.cat = fCat.value; state.savedOnly = false; state.page = 9; syncFilterUI(); renderListings(); });
+  fCountry.addEventListener('change', () => { state.country = fCountry.value; state.page = 9; renderListings(); });
   fArea.addEventListener('change', () => { state.area = fArea.value; state.page = 9; renderListings(); });
   fSort.addEventListener('change', () => { state.sort = fSort.value; renderListings(); });
   fCond.addEventListener('change', () => { state.condition = fCond.value; state.page = 9; renderListings(); });
   fFeat.addEventListener('change', () => { state.featuredOnly = fFeat.checked; state.page = 9; renderListings(); });
 
   function resetFilters() {
-    state.q = ''; state.cat = ''; state.area = ''; state.sort = 'new'; state.condition = '';
+    state.q = ''; state.cat = ''; state.country = ''; state.area = ''; state.sort = 'new'; state.condition = '';
     state.featuredOnly = false; state.savedOnly = false; state.page = 9;
     syncFilterUI();
     renderListings();
@@ -398,6 +412,7 @@
     state.q = $('#hero-q').value.trim();
     if ($('#hero-loc').value.trim()) {
       state.area = $('#hero-loc').value.trim();
+      state.country = '';
     }
     state.cat = $('#hero-cat').value;
     state.savedOnly = false;
@@ -410,7 +425,7 @@
   $$('.hero-tags [data-quick]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.q = btn.dataset.quick;
-      state.cat = ''; state.area = ''; state.savedOnly = false; state.page = 9;
+      state.cat = ''; state.country = ''; state.area = ''; state.savedOnly = false; state.page = 9;
       syncFilterUI();
       renderListings();
       document.getElementById('browse').scrollIntoView({ behavior: 'smooth' });
@@ -610,6 +625,7 @@
       price: Number($('#pf-price').value) || 0,
       unit: cat === 'jobs' ? '/yr' : (cat === 'property' ? '/mo' : ''),
       area: $('#pf-loc').value.trim(),
+      country: countryOfCity($('#pf-loc').value.trim()),
       location: $('#pf-loc').value.trim(),
       condition: (cat === 'jobs' || cat === 'property') ? '—' : $('#pf-condition').value,
       description: $('#pf-desc').value.trim(),
@@ -635,7 +651,7 @@
     postForm.hidden = true;
     $('#post-success').hidden = false;
     $('#post-success-text').textContent = `"${title}" is live in ${(catBySlug(cat) || {}).name || 'the directory'}. Buyers can find it right away.`;
-    state.cat = ''; state.area = ''; state.q = ''; state.savedOnly = false; state.page = 9; state.sort = 'new';
+    state.cat = ''; state.country = ''; state.area = ''; state.q = ''; state.savedOnly = false; state.page = 9; state.sort = 'new';
     syncFilterUI();
     renderListings();
     renderCategoryGrid();
@@ -758,7 +774,8 @@
         }
         try {
           const meta = await Api.getMeta();
-          if (meta && Array.isArray(meta.areas)) fillAreas(meta.areas);
+          if (meta && Array.isArray(meta.cities)) fillCities(meta.cities);
+          if (meta && Array.isArray(meta.countries)) fillCountries(meta.countries);
         } catch (e) {}
         return true;
       }

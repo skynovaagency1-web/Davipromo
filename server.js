@@ -107,12 +107,15 @@ async function handleApi(req, res, url) {
   if (route === 'meta') {
     return send(res, 200, {
       categories: seed.CATEGORIES,
-      areas: seed.AREAS,
+      countries: seed.COUNTRIES,
+      cities: seed.CITIES,
+      mapHome: seed.MAP_HOME,
       currency: seed.CURRENCY,
       stats: {
         listings: db.listings.length,
         categories: seed.CATEGORIES.length,
-        areas: seed.AREAS.length
+        countries: seed.COUNTRIES.length,
+        cities: seed.CITIES.length
       }
     });
   }
@@ -120,6 +123,7 @@ async function handleApi(req, res, url) {
   if (route === 'listings' && req.method === 'GET') {
     let list = db.listings.slice();
     if (url.searchParams.get('category')) list = list.filter((i) => i.category === url.searchParams.get('category'));
+    if (url.searchParams.get('country')) list = list.filter((i) => i.country === url.searchParams.get('country'));
     if (url.searchParams.get('area')) list = list.filter((i) => i.area === url.searchParams.get('area'));
     if (url.searchParams.get('condition')) list = list.filter((i) => i.condition === url.searchParams.get('condition'));
     if (url.searchParams.get('featured') === 'true') list = list.filter((i) => i.featured);
@@ -146,14 +150,15 @@ async function handleApi(req, res, url) {
     if (title.length < 8) return send(res, 422, { error: 'title must be at least 8 characters' });
     if (!seed.CATEGORIES.some((c) => c.slug === category)) return send(res, 422, { error: 'unknown category' });
     if (!Number.isFinite(price) || price < 0) return send(res, 422, { error: 'invalid price' });
-    const area = String(body.area || 'Kampala Central');
-    const coords = seed.areaCoord(area);
+    const area = String(body.area || 'Paris');
+    const coords = seed.cityCoord(area);
     const item = {
       id: db.nextId++,
       title,
       category,
       price,
       unit: body.unit || '',
+      country: seed.countryOf(area),
       area,
       location: body.location || area,
       condition: body.condition || '—',
