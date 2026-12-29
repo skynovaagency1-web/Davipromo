@@ -304,23 +304,7 @@ dl, dd { margin: 0; }
 }
 .listing-card:hover .cover-photo { transform: scale(1.04); }
 
-\1
-  position: absolute; display: flex; align-items: center; gap: 11px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 14px; box-shadow: var(--shadow-md); font-size: 13px;
-  animation: float 6s ease-in-out infinite;
-}
-.float-card strong { display: block; font-size: 13px; }
-.float-card small { color: var(--ink-3); font-size: 11.5px; }
-.float-a { top: 20px; left: -20px; }
-.float-b { bottom: 70px; right: -18px; animation-delay: 1.3s; }
-.float-c { bottom: -20px; left: 26px; animation-delay: 2.6s; }
-.fc-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
-.fc-icon svg { width: 16px; height: 16px; }
-.fc-green { background: var(--green); }
-.fc-violet { background: var(--brand-2); }
-.fc-amber { background: var(--amber); }
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+
 
 /* ---------- sections ---------- */
 .section { padding: 64px 0; }
@@ -517,7 +501,7 @@ dl, dd { margin: 0; }
 .si-green { background: linear-gradient(135deg, #16a34a, #22c55e); }
 .si-violet { background: linear-gradient(135deg, #7c3aed, #a855f7); }
 .si-amber { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
-\1
+.si-rose { background: linear-gradient(135deg, #e11d48, #fb7185); }
 .si-green, .si-violet, .si-amber, .si-rose { background: none; color: var(--ink); }
 .safety-card h3 { font-size: 17px; margin-bottom: 8px; letter-spacing: -.01em; }
 .safety-card p { color: var(--ink-2); font-size: 14px; line-height: 1.6; }
@@ -527,7 +511,7 @@ dl, dd { margin: 0; }
 .price-card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 30px; }
 .price-featured {
   border: 1px solid rgba(255, 255, 255, .14); color: #fff;
-  background: #12161D;
+  background: #2C251D;
   box-shadow: var(--shadow-lg); transform: translateY(-10px);
 }
 .price-featured .price-desc, .price-featured .per { color: rgba(255, 255, 255, .65); }
