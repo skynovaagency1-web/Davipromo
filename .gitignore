@@ -4,3 +4,5 @@ data/favourites.json
 data/messages.json
 .DS_Store
 *.log
+
+dist/

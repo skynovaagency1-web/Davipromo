@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme {
+  --color-board: #2c251d;
+  --color-cream: #f6efe7;
+  --color-cream2: #fbf5ee;
+  --color-gold: #c9a47e;
+  --color-goldlight: #e8cfae;
+  --color-signal: #8a735a;
+  --color-ink: #2c251d;
+  --color-muted: #6f6152;
+  --font-serif: "Cormorant Garamond", Didot, Georgia, serif;
+  --font-sans: "Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: #b3a79b;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fixed taupe backdrop with a cream glow and a diagonal sheen */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 8% 0%, rgba(255, 250, 244, 0.55), transparent 55%),
+    linear-gradient(118deg, transparent 38%, rgba(255, 248, 240, 0.16) 46%, transparent 58%),
+    linear-gradient(160deg, #c9beb3, #b6aa9e 45%, #a5988b);
+}
+
+::selection {
+  background: #c9a47e;
+  color: #2c251d;
+}
+
+/* Frosted glass panel (cream cards) */
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.15));
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.7),
+    0 20px 36px -24px rgba(64, 48, 36, 0.45);
+  backdrop-filter: blur(16px) saturate(1.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  border-radius: 22px;
+}
+
+/* Gold primary button */
+.btn-gold {
+  color: var(--color-board);
+  background: linear-gradient(180deg, var(--color-goldlight), var(--color-gold));
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.65),
+    0 10px 22px -12px rgba(201, 164, 126, 0.8);
+}
+.btn-gold:hover {
+  filter: brightness(1.05);
+}
+
+/* Dark board / CTA panels */
+.board-panel {
+  background: radial-gradient(120% 60% at 50% 0%, #5a4232, #2e211a 55%, #221812);
+  border: 1px solid rgba(255, 245, 230, 0.16);
+  box-shadow:
+    0 34px 60px -28px rgba(30, 12, 2, 0.65),
+    inset 0 1px rgba(255, 245, 230, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
