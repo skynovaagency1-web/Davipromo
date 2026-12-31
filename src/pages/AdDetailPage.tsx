@@ -30,6 +30,7 @@ export function AdDetailPage() {
     t,
     apiStatus,
     ads,
+    sharedAds,
     favs,
     toggleFav,
     resetFilters,
@@ -67,11 +68,12 @@ export function AdDetailPage() {
     );
   }
 
+  const isShared = sharedAds.some((item) => String(item.id) === String(ad.id));
   const categoryName = CATEGORIES.find((item) => item.key === ad.cat)?.name[lang] || ad.cat;
   const conditionName =
     ad.condition === 'new' ? t.condNew : ad.condition === 'like' ? t.condLike : t.condUsed;
   const isFav = favs.has(ad.id);
-  const related = ads
+  const related = sharedAds
     .filter((item) => item.id !== ad.id && item.cat === ad.cat)
     .slice(0, 3);
   const description =
@@ -91,7 +93,7 @@ export function AdDetailPage() {
         email: email.trim(),
         subject: `Davipromo — ${ad.title[lang]}`,
         message: message.trim(),
-        adId: typeof ad.remoteId === 'number' ? ad.id : undefined,
+        adId: isShared && typeof ad.remoteId === 'number' ? ad.id : undefined,
       });
       if (!result.stored) throw new Error('Message was not stored');
       setStatus(result.emailSent ? 'sent' : 'stored');
@@ -166,6 +168,9 @@ export function AdDetailPage() {
               </h2>
               <p className="mt-2 leading-[1.7] font-light text-[#5c4f3f]">{description}</p>
             </div>
+            {apiStatus === 'ready' && !isShared && (
+              <p className="mt-5 rounded-xl bg-cream2 p-3 text-xs leading-[1.5] text-muted">{copy.ad.localNote}</p>
+            )}
           </div>
         </article>
 

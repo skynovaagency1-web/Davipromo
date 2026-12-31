@@ -44,6 +44,8 @@ interface SiteContextValue {
   setLang: Dispatch<SetStateAction<Lang>>;
   t: Dict;
   ads: Ad[];
+  sharedAds: Ad[];
+  localAdCount: number;
   addAd: (input: NewAdInput) => Promise<Ad>;
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
@@ -194,6 +196,12 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       ...localAds,
     ];
   }, [customAds, remoteAds]);
+
+  // Keep device-only demo data out of shared counts and boards when D1 is active.
+  const sharedAds = useMemo(
+    () => (apiStatus === 'ready' ? remoteAds : ads),
+    [apiStatus, remoteAds, ads],
+  );
 
   const t: Dict = strings[lang];
 
@@ -354,7 +362,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   const filteredAds = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = ads.filter((ad) => {
+    const list = sharedAds.filter((ad) => {
       if (category !== 'All' && ad.cat !== category) return false;
       if (city && !ad.city.startsWith(city)) return false;
       if (!conditions[ad.condition]) return false;
@@ -383,11 +391,11 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     else if (sort === 'high') sorted.sort((a, b) => b.price - a.price);
     else sorted.sort((a, b) => a.minutes - b.minutes);
     return sorted;
-  }, [ads, category, city, conditions, verifiedOnly, sellerTypes, query, sort]);
+  }, [sharedAds, category, city, conditions, verifiedOnly, sellerTypes, query, sort]);
 
   const boardAds = useMemo(
-    () => [...ads].sort((a, b) => a.minutes - b.minutes).slice(0, 4),
-    [ads],
+    () => [...sharedAds].sort((a, b) => a.minutes - b.minutes).slice(0, 4),
+    [sharedAds],
   );
 
   const value: SiteContextValue = {
@@ -397,6 +405,8 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     setLang,
     t,
     ads,
+    sharedAds,
+    localAdCount: customAds.length,
     addAd,
     query,
     setQuery,

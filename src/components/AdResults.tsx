@@ -17,7 +17,7 @@ export function AdResults({ id = 'ads', className }: AdResultsProps) {
   const {
     lang,
     t,
-    ads,
+    sharedAds,
     category,
     setCategory,
     sort,
@@ -52,7 +52,7 @@ export function AdResults({ id = 'ads', className }: AdResultsProps) {
       <FilterSidebar
         lang={lang}
         t={t}
-        ads={ads}
+        ads={sharedAds}
         activeCategory={category}
         onCategory={setCategory}
         conditions={conditions}

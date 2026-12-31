@@ -18,6 +18,7 @@ export const siteCopy = {
       required: 'Merci de renseigner les champs obligatoires.',
       demo: 'Démonstration locale',
       backendUnavailable: 'Backend indisponible : mode démonstration. Les annonces locales ne sont pas partagées et les messages ne peuvent pas être envoyés.',
+      localAdsHidden: 'Des annonces de démonstration sont conservées sur cet appareil et ne sont pas incluses dans le marketplace partagé.',
     },
     listings: {
       eyebrow: 'Le marketplace',
@@ -50,6 +51,7 @@ export const siteCopy = {
       error: 'Le message n’a pas pu être envoyé. Réessayez plus tard.',
       demoNote: 'Le serveur conserve votre message et tente d’envoyer une notification.',
       unavailableNote: 'Le backend est indisponible : ce message ne peut pas être envoyé depuis cette version.',
+      localNote: 'Cette annonce est conservée uniquement sur cet appareil et n’est pas dans le marketplace partagé.',
       safetyTitle: 'Avant de rencontrer le vendeur',
       safetyText: 'Privilégiez un lieu public, inspectez l’article et ne communiquez jamais de code de validation bancaire.',
       related: 'Annonces similaires',
@@ -236,6 +238,7 @@ export const siteCopy = {
       required: 'Please complete the required fields.',
       demo: 'Local demo',
       backendUnavailable: 'Backend unavailable: demo mode. Local ads are not shared and messages cannot be sent.',
+      localAdsHidden: 'Some demo ads are saved on this device and are not included in the shared marketplace.',
     },
     listings: {
       eyebrow: 'The marketplace',
@@ -268,6 +271,7 @@ export const siteCopy = {
       error: 'Your message could not be sent. Please try again later.',
       demoNote: 'The server stores your message and attempts to send a notification.',
       unavailableNote: 'The backend is unavailable: this message cannot be sent from this version.',
+      localNote: 'This ad is saved only on this device and is not in the shared marketplace.',
       safetyTitle: 'Before meeting the seller',
       safetyText: 'Choose a public place, inspect the item and never share a banking verification code.',
       related: 'Similar ads',

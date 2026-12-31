@@ -26,8 +26,9 @@ Cormorant Garamond headlines, Jost body, Martian Mono labels and prices.
 - Responsive (2-column grid and 220px carousel on mobile) and
   `prefers-reduced-motion` respected.
 - Sample ads and previously saved device-only ads remain available in the
-  static demo. When the API is available, D1 ads are merged into the same
-  listing state and filters.
+  static demo. When the API is available, shared counts, filters, favourites,
+  and the “just posted” board use D1 ads; device-only demo data stays separate
+  and is identified by a status notice.
 - Publishing to the shared marketplace requires a server session. If the
   backend is unavailable, the posting form explicitly labels its fallback as
   device-only; it does not claim that the ad is shared.
