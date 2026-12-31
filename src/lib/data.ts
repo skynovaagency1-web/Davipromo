@@ -59,9 +59,11 @@ export type SellerType = 'private' | 'business';
 export type ConditionState = Record<ConditionKey, boolean>;
 export type SellerState = Record<SellerType, boolean>;
 export type SortKey = 'new' | 'low' | 'high';
+export type AdId = number | string;
 
 export interface Ad {
-  id: number;
+  id: AdId;
+  remoteId?: number;
   title: Localized;
   description?: Localized;
   price: number;
@@ -85,6 +87,7 @@ export interface NewAdInput {
   description?: string;
   condition?: ConditionKey;
   seller?: SellerType;
+  sellerName?: string;
   img?: string;
 }
 

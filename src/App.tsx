@@ -12,7 +12,8 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PostAdPage } from '@/pages/PostAdPage';
 import { ProfessionalsPage } from '@/pages/ProfessionalsPage';
 import { SignInPage } from '@/pages/SignInPage';
-import { SiteProvider } from '@/lib/site';
+import { SiteProvider, useSite } from '@/lib/site';
+import { siteCopy } from '@/lib/site-copy';
 import { preferredScrollBehavior } from '@/lib/utils';
 
 function ScrollManager() {
@@ -32,11 +33,24 @@ function ScrollManager() {
   return null;
 }
 
+function BackendStatus() {
+  const { apiStatus, lang } = useSite();
+  if (apiStatus !== 'unavailable') return null;
+  return (
+    <div className="mx-auto mt-3 max-w-[1160px] px-5">
+      <p role="status" className="rounded-xl border border-[rgba(44,37,29,.14)] bg-cream2 px-4 py-2 text-xs leading-[1.5] text-muted">
+        {siteCopy[lang].common.backendUnavailable}
+      </p>
+    </div>
+  );
+}
+
 function SiteLayout() {
   return (
     <div id="top">
       <ScrollManager />
       <Header />
+      <BackendStatus />
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />

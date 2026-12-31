@@ -14,6 +14,7 @@ import {
 } from '@/lib/data';
 import type {
   Ad,
+  AdId,
   CategoryKey,
   ConditionState,
   NewAdInput,
@@ -22,13 +23,28 @@ import type {
 } from '@/lib/data';
 import { strings } from '@/lib/i18n';
 import type { Dict, Lang } from '@/lib/i18n';
+import {
+  ApiError,
+  createRemoteAd,
+  getCurrentUser,
+  getRemoteAds,
+  isApiUnavailable,
+  logoutRemote,
+  requestMagicLink,
+  verifyMagicLink,
+} from '@/lib/api';
+
+type ApiStatus = 'loading' | 'ready' | 'unavailable';
+type AuthMode = 'remote' | 'local' | 'anonymous';
 
 interface SiteContextValue {
   lang: Lang;
+  apiStatus: ApiStatus;
+  authMode: AuthMode;
   setLang: Dispatch<SetStateAction<Lang>>;
   t: Dict;
   ads: Ad[];
-  addAd: (input: NewAdInput) => Ad;
+  addAd: (input: NewAdInput) => Promise<Ad>;
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
   city: string;
@@ -46,22 +62,24 @@ interface SiteContextValue {
   filteredAds: Ad[];
   boardAds: Ad[];
   resetFilters: () => void;
-  favs: Set<number>;
-  toggleFav: (id: number) => void;
+  favs: Set<AdId>;
+  toggleFav: (id: AdId) => void;
   user: string;
-  signIn: (email: string) => void;
-  signOut: () => void;
+  signIn: (email: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  completeSignIn: (token: string) => Promise<void>;
 }
 
 const SiteContext = createContext<SiteContextValue | null>(null);
 
-type StorageKey = 'lang' | 'favourites' | 'user' | 'ads';
+type StorageKey = 'lang' | 'favourites' | 'user' | 'ads' | 'session';
 
 const storageKeys: Record<StorageKey, { current: string; legacy: string }> = {
   lang: { current: 'davipromo-lang', legacy: 'market-lang' },
   favourites: { current: 'davipromo-favs', legacy: 'market-favs' },
   user: { current: 'davipromo-user', legacy: 'market-user' },
   ads: { current: 'davipromo-ads', legacy: 'market-ads' },
+  session: { current: 'davipromo-session', legacy: 'market-session' },
 };
 
 function readStorage(key: StorageKey): string | null {
@@ -101,13 +119,15 @@ function readLanguage(): Lang {
   return saved === 'en' || saved === 'fr' ? saved : 'fr';
 }
 
-function readFavourites(): Set<number> {
+function readFavourites(): Set<AdId> {
   try {
     const raw = readStorage('favourites');
     if (!raw) return new Set();
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.filter((id): id is number => typeof id === 'number'));
+    return new Set(
+      parsed.filter((id): id is AdId => typeof id === 'number' || typeof id === 'string'),
+    );
   } catch {
     return new Set();
   }
@@ -118,7 +138,7 @@ function isStoredAd(value: unknown): value is Ad {
   const ad = value as Record<string, unknown>;
   const title = ad.title as Record<string, unknown> | undefined;
   return (
-    typeof ad.id === 'number' &&
+    (typeof ad.id === 'number' || typeof ad.id === 'string') &&
     typeof ad.price === 'number' &&
     typeof ad.city === 'string' &&
     typeof ad.img === 'string' &&
@@ -146,7 +166,13 @@ function readCustomAds(): Ad[] {
 
 export function SiteProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(readLanguage);
+  const [apiStatus, setApiStatus] = useState<ApiStatus>('loading');
+  const [authMode, setAuthMode] = useState<AuthMode>(() => {
+    if (readStorage('session')) return 'remote';
+    return readStorage('user') ? 'local' : 'anonymous';
+  });
   const [customAds, setCustomAds] = useState<Ad[]>(readCustomAds);
+  const [remoteAds, setRemoteAds] = useState<Ad[]>([]);
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('');
   const [category, setCategory] = useState<CategoryKey>('All');
@@ -154,9 +180,20 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [conditions, setConditions] = useState<ConditionState>(initialConditions);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sellerTypes, setSellerTypes] = useState<SellerState>(initialSellerTypes);
-  const [favs, setFavs] = useState<Set<number>>(readFavourites);
+  const [favs, setFavs] = useState<Set<AdId>>(readFavourites);
   const [user, setUser] = useState<string>(() => readStorage('user') || '');
-  const ads = useMemo(() => [...customAds, ...ADS], [customAds]);
+  const ads = useMemo(() => {
+    const localAds = [...customAds, ...ADS];
+    const localRemoteIds = new Set(
+      localAds
+        .map((ad) => ad.remoteId)
+        .filter((id): id is number => typeof id === 'number'),
+    );
+    return [
+      ...remoteAds.filter((ad) => ad.remoteId === undefined || !localRemoteIds.has(ad.remoteId)),
+      ...localAds,
+    ];
+  }, [customAds, remoteAds]);
 
   const t: Dict = strings[lang];
 
@@ -173,7 +210,25 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     writeStorage('ads', JSON.stringify(customAds));
   }, [customAds]);
 
-  const toggleFav = useCallback((id: number) => {
+  useEffect(() => {
+    let active = true;
+    getRemoteAds()
+      .then((remote) => {
+        if (!active) return;
+        setRemoteAds(remote);
+        setApiStatus('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setApiStatus('unavailable');
+        // The local demo remains usable when no API is configured.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const toggleFav = useCallback((id: AdId) => {
     setFavs((previous) => {
       const next = new Set(previous);
       if (next.has(id)) next.delete(id);
@@ -182,9 +237,22 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addAd = useCallback((input: NewAdInput): Ad => {
+  const addAd = useCallback(async (input: NewAdInput): Promise<Ad> => {
+    try {
+      const remoteAd = await createRemoteAd(input, readStorage('session') || '');
+      setApiStatus('ready');
+      setRemoteAds((previous) => [
+        remoteAd,
+        ...previous.filter((ad) => ad.id !== remoteAd.id),
+      ]);
+      return remoteAd;
+    } catch (error) {
+      if (apiStatus === 'ready' || !isApiUnavailable(error)) throw error;
+      setApiStatus('unavailable');
+    }
+
     const ad: Ad = {
-      id: Date.now(),
+      id: `local-${Date.now()}`,
       title: { fr: input.title, en: input.title },
       description: input.description
         ? { fr: input.description, en: input.description }
@@ -198,10 +266,11 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       condition: input.condition || 'like',
       verified: false,
       seller: input.seller || 'private',
+      sellerName: input.sellerName,
     };
     setCustomAds((previous) => [ad, ...previous]);
     return ad;
-  }, []);
+  }, [apiStatus]);
 
   const resetFilters = useCallback(() => {
     setQuery('');
@@ -213,15 +282,74 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     setSellerTypes(initialSellerTypes());
   }, []);
 
-  const signIn = useCallback((email: string) => {
+  const signIn = useCallback(async (email: string): Promise<void> => {
     const value = email.trim();
-    setUser(value);
-    writeStorage('user', value);
+    if (!value) throw new ApiError(400, 'An email address is required.');
+    await requestMagicLink(value);
   }, []);
 
-  const signOut = useCallback(() => {
+  const completeSignIn = useCallback(async (token: string) => {
+    const session = await verifyMagicLink(token);
+    writeStorage('session', session.token);
+    writeStorage('user', session.user.email);
+    setUser(session.user.email);
+    setAuthMode('remote');
+  }, []);
+
+  useEffect(() => {
+    const token = readStorage('session');
+    const legacyUser = readStorage('user');
+    if (!token) {
+      if (legacyUser) {
+        setUser(legacyUser);
+        setAuthMode('local');
+      } else {
+        setUser('');
+        setAuthMode('anonymous');
+      }
+      return;
+    }
+
+    let active = true;
+    getCurrentUser(token)
+      .then((currentUser) => {
+        if (!active) return;
+        writeStorage('user', currentUser.email);
+        setUser(currentUser.email);
+        setAuthMode('remote');
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+          removeStorage('session');
+          if (legacyUser) {
+            setUser(legacyUser);
+            setAuthMode('local');
+          } else {
+            removeStorage('user');
+            setUser('');
+            setAuthMode('anonymous');
+          }
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const token = readStorage('session');
     setUser('');
+    setAuthMode('anonymous');
     removeStorage('user');
+    removeStorage('session');
+    if (token) {
+      try {
+        await logoutRemote(token);
+      } catch {
+        // The browser session is still cleared if the server is unavailable.
+      }
+    }
   }, []);
 
   const filteredAds = useMemo(() => {
@@ -264,6 +392,8 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   const value: SiteContextValue = {
     lang,
+    apiStatus,
+    authMode,
     setLang,
     t,
     ads,
@@ -290,6 +420,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     user,
     signIn,
     signOut,
+    completeSignIn,
   };
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;

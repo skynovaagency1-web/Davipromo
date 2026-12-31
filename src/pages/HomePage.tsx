@@ -66,8 +66,8 @@ export function HomePage() {
   );
 
   const handlePost = useCallback(
-    (input: NewAdInput) => {
-      addAd(input);
+    async (input: NewAdInput) => {
+      await addAd(input);
       resetFilters();
       window.setTimeout(scrollToAds, 60);
     },

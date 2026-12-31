@@ -1,0 +1,4 @@
+# Copy to .dev.vars and fill in values through your secret manager or local setup.
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=
+CONTACT_TO_EMAIL=
