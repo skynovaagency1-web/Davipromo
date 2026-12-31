@@ -57,10 +57,14 @@ export const TAGS: Record<TagKey, Localized> = {
 
 export type ConditionKey = 'new' | 'like' | 'used';
 export type SellerType = 'private' | 'business';
+export type ConditionState = Record<ConditionKey, boolean>;
+export type SellerState = Record<SellerType, boolean>;
+export type SortKey = 'new' | 'low' | 'high';
 
 export interface Ad {
   id: number;
   title: Localized;
+  description?: Localized;
   price: number;
   per?: boolean;
   cat: Exclude<CategoryKey, 'All'>;
@@ -71,6 +75,18 @@ export interface Ad {
   condition: ConditionKey;
   verified: boolean;
   seller: SellerType;
+  sellerName?: string;
+}
+
+export interface NewAdInput {
+  title: string;
+  price: number;
+  city: string;
+  cat: Exclude<CategoryKey, 'All'>;
+  description?: string;
+  condition?: ConditionKey;
+  seller?: SellerType;
+  img?: string;
 }
 
 export const ADS: Ad[] = [
@@ -145,6 +161,68 @@ export const ADS: Ad[] = [
     title: { fr: 'Baskets de running légères — pointures 40-45', en: 'Lightweight running shoes — sizes 40-45' },
     price: 85, cat: 'Fashion', city: 'Besançon · Battant', minutes: 360,
     img: U('photo-1560769629-975ec94e6a86'), tag: 'new', condition: 'new', verified: true, seller: 'business',
+  },
+];
+
+export interface Professional {
+  id: string;
+  name: string;
+  city: string;
+  category: Exclude<CategoryKey, 'All'>;
+  adIds: number[];
+  verified: boolean;
+  description: Localized;
+}
+
+/** A small directory of business sellers linked to the sample ads above. */
+export const PROFESSIONALS: Professional[] = [
+  {
+    id: 'paris-auto-selection',
+    name: 'Paris Auto Sélection',
+    city: 'Paris',
+    category: 'Vehicles',
+    adIds: [1, 11],
+    verified: true,
+    description: {
+      fr: 'Véhicules sélectionnés et contrôle avant remise des clés.',
+      en: 'Selected vehicles with a check before handover.',
+    },
+  },
+  {
+    id: 'lille-style',
+    name: 'Lille Style',
+    city: 'Lille',
+    category: 'Fashion',
+    adIds: [6],
+    verified: true,
+    description: {
+      fr: 'Mode authentique, tailles et conseils personnalisés.',
+      en: 'Authentic fashion, sizes and personal advice.',
+    },
+  },
+  {
+    id: 'toulouse-audio',
+    name: 'Toulouse Audio',
+    city: 'Toulouse',
+    category: 'Electronics',
+    adIds: [7],
+    verified: true,
+    description: {
+      fr: 'Audio et high-tech testés, avec garantie vendeur.',
+      en: 'Tested audio and tech with seller warranty.',
+    },
+  },
+  {
+    id: 'besancon-running',
+    name: 'Besançon Running',
+    city: 'Besançon',
+    category: 'Fashion',
+    adIds: [12],
+    verified: true,
+    description: {
+      fr: 'Chaussures de running choisies pour votre foulée.',
+      en: 'Running shoes chosen for your stride.',
+    },
   },
 ];
 

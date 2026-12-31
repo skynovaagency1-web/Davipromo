@@ -10,11 +10,25 @@ interface AdCardProps {
   t: Dict;
   isFav: boolean;
   onToggleFav: (id: number) => void;
+  onOpen?: (id: number) => void;
 }
 
-export function AdCard({ ad, lang, t, isFav, onToggleFav }: AdCardProps) {
+export function AdCard({ ad, lang, t, isFav, onToggleFav, onOpen }: AdCardProps) {
   return (
-    <article className="glass group cursor-pointer overflow-hidden transition-transform duration-150 hover:-translate-y-[3px]">
+    <article
+      className="glass group cursor-pointer overflow-hidden transition-transform duration-150 hover:-translate-y-[3px] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+      onClick={() => onOpen?.(ad.id)}
+      onKeyDown={(event) => {
+        if (!onOpen || event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen(ad.id);
+        }
+      }}
+      role={onOpen ? 'link' : undefined}
+      tabIndex={onOpen ? 0 : undefined}
+      aria-label={onOpen ? ad.title[lang] : undefined}
+    >
       <div className="relative h-[148px] overflow-hidden bg-[#d8c9b9]">
         <img
           src={ad.img}
@@ -30,7 +44,15 @@ export function AdCard({ ad, lang, t, isFav, onToggleFav }: AdCardProps) {
         </span>
         <button
           type="button"
-          aria-label="Favourite"
+          aria-label={
+            lang === 'fr'
+              ? isFav
+                ? 'Retirer des favoris'
+                : 'Ajouter aux favoris'
+              : isFav
+                ? 'Remove from favourites'
+                : 'Add to favourites'
+          }
           aria-pressed={isFav}
           onClick={(e) => {
             e.stopPropagation();

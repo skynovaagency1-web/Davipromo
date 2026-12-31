@@ -51,6 +51,8 @@ export interface CarouselSqueezeProps {
   accentForeground?: string;
   /** Called when a slide's action button is clicked. */
   onAction?: (slide: CarouselSlideData) => void;
+  previousLabel?: string;
+  nextLabel?: string;
   className?: string;
 }
 
@@ -68,6 +70,8 @@ export function CarouselSqueeze({
   accent = '#c9a47e',
   accentForeground = '#2c251d',
   onAction,
+  previousLabel = 'Previous',
+  nextLabel = 'Next',
   className,
 }: CarouselSqueezeProps) {
   const [active, setActive] = useState(0);
@@ -236,7 +240,7 @@ export function CarouselSqueeze({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              aria-label="Previous"
+              aria-label={previousLabel}
               onClick={prev}
               className="grid size-9 cursor-pointer place-items-center rounded-full border border-[rgba(44,37,29,.18)] bg-cream2/85 text-ink transition hover:bg-cream2"
             >
@@ -244,7 +248,7 @@ export function CarouselSqueeze({
             </button>
             <button
               type="button"
-              aria-label="Next"
+              aria-label={nextLabel}
               onClick={next}
               className="grid size-9 cursor-pointer place-items-center rounded-full border border-[rgba(44,37,29,.18)] bg-cream2/85 text-ink transition hover:bg-cream2"
             >
