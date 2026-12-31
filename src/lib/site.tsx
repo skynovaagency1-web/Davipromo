@@ -55,21 +55,54 @@ interface SiteContextValue {
 
 const SiteContext = createContext<SiteContextValue | null>(null);
 
+type StorageKey = 'lang' | 'favourites' | 'user';
+
+const storageKeys: Record<StorageKey, { current: string; legacy: string }> = {
+  lang: { current: 'davipromo-lang', legacy: 'market-lang' },
+  favourites: { current: 'davipromo-favs', legacy: 'market-favs' },
+  user: { current: 'davipromo-user', legacy: 'market-user' },
+};
+
+function readStorage(key: StorageKey): string | null {
+  try {
+    const { current, legacy } = storageKeys[key];
+    return localStorage.getItem(current) ?? localStorage.getItem(legacy);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: StorageKey, value: string): void {
+  try {
+    const { current, legacy } = storageKeys[key];
+    localStorage.setItem(current, value);
+    localStorage.removeItem(legacy);
+  } catch {
+    /* storage can be unavailable in private mode */
+  }
+}
+
+function removeStorage(key: StorageKey): void {
+  try {
+    const { current, legacy } = storageKeys[key];
+    localStorage.removeItem(current);
+    localStorage.removeItem(legacy);
+  } catch {
+    /* ignore */
+  }
+}
+
 const initialConditions = (): ConditionState => ({ new: true, like: true, used: true });
 const initialSellerTypes = (): SellerState => ({ business: true, private: true });
 
 function readLanguage(): Lang {
-  try {
-    const saved = localStorage.getItem('market-lang');
-    return saved === 'en' || saved === 'fr' ? saved : 'fr';
-  } catch {
-    return 'fr';
-  }
+  const saved = readStorage('lang');
+  return saved === 'en' || saved === 'fr' ? saved : 'fr';
 }
 
 function readFavourites(): Set<number> {
   try {
-    const raw = localStorage.getItem('market-favs');
+    const raw = readStorage('favourites');
     if (!raw) return new Set();
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
@@ -90,31 +123,17 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sellerTypes, setSellerTypes] = useState<SellerState>(initialSellerTypes);
   const [favs, setFavs] = useState<Set<number>>(readFavourites);
-  const [user, setUser] = useState<string>(() => {
-    try {
-      return localStorage.getItem('market-user') || '';
-    } catch {
-      return '';
-    }
-  });
+  const [user, setUser] = useState<string>(() => readStorage('user') || '');
 
   const t: Dict = strings[lang];
 
   useEffect(() => {
-    try {
-      localStorage.setItem('market-lang', lang);
-    } catch {
-      /* storage can be unavailable in private mode */
-    }
+    writeStorage('lang', lang);
     document.documentElement.lang = lang;
   }, [lang]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('market-favs', JSON.stringify([...favs]));
-    } catch {
-      /* storage can be unavailable in private mode */
-    }
+    writeStorage('favourites', JSON.stringify([...favs]));
   }, [favs]);
 
   const toggleFav = useCallback((id: number) => {
@@ -160,20 +179,12 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback((email: string) => {
     const value = email.trim();
     setUser(value);
-    try {
-      localStorage.setItem('market-user', value);
-    } catch {
-      /* keep the in-memory session when storage is unavailable */
-    }
+    writeStorage('user', value);
   }, []);
 
   const signOut = useCallback(() => {
     setUser('');
-    try {
-      localStorage.removeItem('market-user');
-    } catch {
-      /* ignore */
-    }
+    removeStorage('user');
   }, []);
 
   const filteredAds = useMemo(() => {

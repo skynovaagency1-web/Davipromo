@@ -26,7 +26,7 @@ export function Footer() {
         <div className="grid gap-6 leading-[2.1] md:grid-cols-[2fr_1fr_1fr_1fr]">
           <div>
             <Link to="/" className="font-serif text-[28px] leading-none text-ink">
-              Market<span className="text-signal">.</span>
+              Davipromo
             </Link>
             <p dangerouslySetInnerHTML={{ __html: t.footTag }} />
           </div>
