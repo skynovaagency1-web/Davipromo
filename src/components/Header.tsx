@@ -79,7 +79,7 @@ export function Header() {
         <div className="relative mx-auto max-w-[1160px]">
           <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2 rounded-full border border-white/55 bg-[linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.16))] px-[18px] py-[11px] shadow-[inset_0_1px_rgba(255,255,255,.75),0_18px_34px_-22px_rgba(64,48,36,.45)] backdrop-blur-[16px] max-[720px]:rounded-[22px]">
             <Link to="/" className="font-serif text-[27px] leading-none font-semibold whitespace-nowrap text-ink">
-              Market<span className="text-signal">.</span>
+              Davipromo
             </Link>
 
             <form

@@ -70,7 +70,7 @@ export const strings = {
     footSafety: 'Sécurité',
     footContact: 'Contact',
     footPrivacy: 'Confidentialité',
-    copy: '© 2026 Market. · France',
+    copy: '© 2026 Davipromo · France',
     copyR: 'PARIS · LYON · MARSEILLE · PARTOUT EN FRANCE',
   },
   en: {
@@ -142,7 +142,7 @@ export const strings = {
     footSafety: 'Safety',
     footContact: 'Contact',
     footPrivacy: 'Privacy',
-    copy: '© 2026 Market. · France',
+    copy: '© 2026 Davipromo · France',
     copyR: 'PARIS · LYON · MARSEILLE · ALL ACROSS FRANCE',
   },
 } as const;

@@ -55,7 +55,7 @@ export const siteCopy = {
     professionals: {
       eyebrow: 'Espace professionnels',
       title: 'Des vendeurs de confiance, au même endroit.',
-      subtitle: 'Découvrez les professionnels vérifiés de Market. et leurs annonces en France.',
+      subtitle: 'Découvrez les professionnels vérifiés de Davipromo et leurs annonces en France.',
       statsLabel: 'professionnels vérifiés',
       statsValue: '4 enseignes · 5 annonces',
       directoryTitle: 'Annuaire des professionnels',
@@ -65,7 +65,7 @@ export const siteCopy = {
       viewAds: 'Voir les annonces',
       ctaTitle: 'Vous êtes professionnel ?',
       ctaText: 'Présentez votre activité et publiez vos annonces gratuitement.',
-      ctaBtn: 'Rejoindre Market.',
+      ctaBtn: 'Rejoindre Davipromo',
       featuredLabel: 'À la une',
     },
     post: {
@@ -94,7 +94,7 @@ export const siteCopy = {
     },
     auth: {
       eyebrow: 'Votre compte',
-      title: 'Votre Market., simplement.',
+      title: 'Bienvenue sur Davipromo.',
       subtitle: 'Retrouvez vos favoris et gérez vos annonces depuis un seul espace.',
       emailLabel: 'Adresse e-mail',
       emailPh: 'vous@exemple.fr',
@@ -122,12 +122,12 @@ export const siteCopy = {
     },
     contact: {
       eyebrow: 'Contact',
-      title: 'Parlons de Market.',
+      title: 'Parlons de Davipromo.',
       subtitle: 'Une question sur une annonce, un compte ou votre activité ? Écrivez-nous.',
       nameLabel: 'Votre nom',
       emailLabel: 'Votre e-mail',
       subjectLabel: 'Sujet',
-      subjectPh: 'Question sur Market.',
+      subjectPh: 'Question sur Davipromo',
       messageLabel: 'Votre message',
       messagePh: 'Comment pouvons-nous vous aider ?',
       submit: 'Envoyer ma demande',
@@ -139,7 +139,7 @@ export const siteCopy = {
       help: {
         eyebrow: 'Centre d’aide',
         title: 'Comment pouvons-nous vous aider ?',
-        subtitle: 'Les réponses aux questions les plus fréquentes sur Market.',
+        subtitle: 'Les réponses aux questions les plus fréquentes sur Davipromo.',
         sections: [
           { title: 'Comment déposer une annonce ?', body: 'Ouvrez « Déposer gratuit », renseignez le titre, le prix, la ville et la catégorie, puis publiez. L’annonce apparaît immédiatement dans le marketplace.' },
           { title: 'Comment fonctionne la recherche ?', body: 'Utilisez le champ de recherche et la sélection de ville dans l’en-tête. Les filtres de catégorie, d’état et de vendeur permettent d’affiner les résultats.' },
@@ -260,7 +260,7 @@ export const siteCopy = {
     professionals: {
       eyebrow: 'Business space',
       title: 'Trusted sellers, all in one place.',
-      subtitle: 'Discover verified Market. professionals and their ads across France.',
+      subtitle: 'Discover verified Davipromo professionals and their ads across France.',
       statsLabel: 'verified professionals',
       statsValue: '4 businesses · 5 ads',
       directoryTitle: 'Professional directory',
@@ -270,7 +270,7 @@ export const siteCopy = {
       viewAds: 'View ads',
       ctaTitle: 'Are you a professional?',
       ctaText: 'Present your business and publish your ads for free.',
-      ctaBtn: 'Join Market.',
+      ctaBtn: 'Join Davipromo',
       featuredLabel: 'Featured',
     },
     post: {
@@ -299,7 +299,7 @@ export const siteCopy = {
     },
     auth: {
       eyebrow: 'Your account',
-      title: 'Your Market., made simple.',
+      title: 'Welcome to Davipromo.',
       subtitle: 'Find your favourites and manage your ads from one place.',
       emailLabel: 'Email address',
       emailPh: 'you@example.com',
@@ -327,12 +327,12 @@ export const siteCopy = {
     },
     contact: {
       eyebrow: 'Contact',
-      title: 'Let’s talk about Market.',
+      title: 'Let’s talk about Davipromo.',
       subtitle: 'A question about an ad, an account or your business? Write to us.',
       nameLabel: 'Your name',
       emailLabel: 'Your email',
       subjectLabel: 'Subject',
-      subjectPh: 'Question about Market.',
+      subjectPh: 'Question about Davipromo',
       messageLabel: 'Your message',
       messagePh: 'How can we help?',
       submit: 'Send my request',
@@ -344,7 +344,7 @@ export const siteCopy = {
       help: {
         eyebrow: 'Help centre',
         title: 'How can we help?',
-        subtitle: 'Answers to the most common questions about Market.',
+        subtitle: 'Answers to the most common questions about Davipromo.',
         sections: [
           { title: 'How do I post an ad?', body: 'Open “Sell FREE”, enter the title, price, city and category, then publish. The ad appears in the marketplace immediately.' },
           { title: 'How does search work?', body: 'Use the search field and city selector in the header. Category, condition and seller filters help narrow the results.' },
