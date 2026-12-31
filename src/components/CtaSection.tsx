@@ -1,16 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import type { CategoryKey } from '@/lib/data';
+import type { CategoryKey, NewAdInput } from '@/lib/data';
 import { CATEGORIES, CITIES } from '@/lib/data';
 import type { Dict, Lang } from '@/lib/i18n';
 
-export interface NewAdInput {
-  title: string;
-  price: number;
-  city: string;
-  cat: Exclude<CategoryKey, 'All'>;
-}
+export type { NewAdInput } from '@/lib/data';
 
 interface CtaSectionProps {
   lang: Lang;

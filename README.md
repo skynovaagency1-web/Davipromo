@@ -3,7 +3,7 @@
 A France-only classified-ads marketplace, priced in euros, fully bilingual
 (French by default, English via the FR|EN toggle in the header).
 
-Built with **Vite + React 19 + TypeScript + Tailwind CSS 4** (shadcn-style
+Built with **Vite + React 19 + TypeScript + Tailwind CSS 4 + React Router** (shadcn-style
 components in `src/components/ui/`, `cn()` helper in `src/lib/utils.ts`,
 `@/*` path alias). Design: warm taupe backdrop, cream frosted-glass cards,
 Cormorant Garamond headlines, Jost body, Martian Mono labels and prices.
@@ -26,6 +26,27 @@ Cormorant Garamond headlines, Jost body, Martian Mono labels and prices.
   `€24,900` in EN, with `/mois` / `/mo` for monthly ads.
 - Responsive (2-column grid and 220px carousel on mobile) and
   `prefers-reduced-motion` respected.
+
+## Pages
+
+React Router provides dedicated, directly linkable destinations (with English
+aliases where useful):
+
+| Route | Page |
+| --- | --- |
+| `/` | Home, hero, category carousel and marketplace |
+| `/annonces` | Full searchable and filterable listings directory |
+| `/annonces/:id` | Ad details, seller contact and related ads |
+| `/professionnels` | Verified professional directory |
+| `/deposer` | Full free ad-posting form |
+| `/connexion` | Local demo account/sign-in experience |
+| `/favoris` | Saved favourites |
+| `/aide`, `/securite`, `/contact` | Help, safety and contact |
+| `/confidentialite`, `/publicite`, `/offres` | Privacy, advertising and business plans |
+
+Language, listings, filters, favourites and the demo account are shared through
+`src/lib/site.tsx`; bilingual page copy lives in `src/lib/site-copy.ts`.
+The Cloudflare `single-page-application` fallback supports direct route loads.
 
 ## Develop
 

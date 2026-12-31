@@ -1,10 +1,15 @@
-import type { CategoryKey, ConditionKey, SellerType } from '@/lib/data';
+import type {
+  CategoryKey,
+  ConditionKey,
+  ConditionState,
+  SellerState,
+  SellerType,
+} from '@/lib/data';
 import { CATEGORIES, fmtCount } from '@/lib/data';
 import type { Dict, Lang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-export type ConditionState = Record<ConditionKey, boolean>;
-export type SellerState = Record<SellerType, boolean>;
+export type { ConditionState, SellerState } from '@/lib/data';
 
 interface FilterSidebarProps {
   lang: Lang;
