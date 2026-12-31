@@ -13,6 +13,7 @@ import { PostAdPage } from '@/pages/PostAdPage';
 import { ProfessionalsPage } from '@/pages/ProfessionalsPage';
 import { SignInPage } from '@/pages/SignInPage';
 import { SiteProvider } from '@/lib/site';
+import { preferredScrollBehavior } from '@/lib/utils';
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -21,7 +22,7 @@ function ScrollManager() {
     if (hash) {
       const target = document.getElementById(decodeURIComponent(hash.slice(1)));
       if (target) {
-        window.setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 0);
+        window.setTimeout(() => target.scrollIntoView({ behavior: preferredScrollBehavior() }), 0);
         return;
       }
     }
@@ -58,6 +59,11 @@ function SiteLayout() {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/confidentialite" element={<InfoPage page="privacy" />} />
           <Route path="/privacy" element={<InfoPage page="privacy" />} />
+          <Route path="/conditions" element={<InfoPage page="terms" />} />
+          <Route path="/terms" element={<InfoPage page="terms" />} />
+          <Route path="/mentions-legales" element={<InfoPage page="legal" />} />
+          <Route path="/legal" element={<InfoPage page="legal" />} />
+          <Route path="/cookies" element={<InfoPage page="cookies" />} />
           <Route path="/publicite" element={<InfoPage page="advertising" />} />
           <Route path="/advertising" element={<InfoPage page="advertising" />} />
           <Route path="/offres" element={<InfoPage page="plans" />} />

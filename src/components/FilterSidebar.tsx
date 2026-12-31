@@ -1,4 +1,5 @@
 import type {
+  Ad,
   CategoryKey,
   ConditionKey,
   ConditionState,
@@ -14,6 +15,7 @@ export type { ConditionState, SellerState } from '@/lib/data';
 interface FilterSidebarProps {
   lang: Lang;
   t: Dict;
+  ads: Ad[];
   activeCategory: CategoryKey;
   onCategory: (cat: CategoryKey) => void;
   conditions: ConditionState;
@@ -32,6 +34,7 @@ const checkCls =
 export function FilterSidebar({
   lang,
   t,
+  ads,
   activeCategory,
   onCategory,
   conditions,
@@ -78,7 +81,12 @@ export function FilterSidebar({
                   isActive ? 'text-goldlight' : 'text-signal',
                 )}
               >
-                {fmtCount(cat.count, lang)}
+                {fmtCount(
+                  cat.key === 'All'
+                    ? ads.length
+                    : ads.filter((ad) => ad.cat === cat.key).length,
+                  lang,
+                )}
               </span>
             </button>
           );

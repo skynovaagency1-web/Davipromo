@@ -11,6 +11,10 @@ export function ProfessionalsPage() {
   const { lang, ads, resetFilters, setCategory } = useSite();
   const copy = siteCopy[lang];
   const navigate = useNavigate();
+  const professionalAdCount = new Set(
+    PROFESSIONALS.flatMap((professional) => professional.adIds),
+  ).size;
+  const statsValue = `${PROFESSIONALS.length} ${lang === 'fr' ? 'enseignes' : 'businesses'} · ${professionalAdCount} ${lang === 'fr' ? 'annonces' : 'ads'}`;
 
   const openCategory = (category: CategoryKey) => {
     resetFilters();
@@ -27,7 +31,7 @@ export function ProfessionalsPage() {
         description={copy.professionals.subtitle}
       >
         <div className="mr-auto border-l border-cream/20 pl-4">
-          <div className="font-mono text-[20px] text-goldlight">{copy.professionals.statsValue}</div>
+          <div className="font-mono text-[20px] text-goldlight">{statsValue}</div>
           <div className="mt-1 font-mono text-[9.5px] tracking-[.12em] text-cream/55 uppercase">
             {copy.professionals.statsLabel}
           </div>

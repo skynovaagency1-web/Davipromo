@@ -57,7 +57,6 @@ export const siteCopy = {
       title: 'Des vendeurs de confiance, au même endroit.',
       subtitle: 'Découvrez les professionnels vérifiés de Davipromo et leurs annonces en France.',
       statsLabel: 'professionnels vérifiés',
-      statsValue: '4 enseignes · 5 annonces',
       directoryTitle: 'Annuaire des professionnels',
       directoryText: 'Des enseignes locales, des prix transparents et des vendeurs identifiable.',
       verified: 'Professionnel vérifié',
@@ -90,7 +89,7 @@ export const siteCopy = {
       tip1: 'Un titre précis et un prix réaliste',
       tip2: 'Des photos nettes et plusieurs angles',
       tip3: 'Une description honnête sur l’état',
-      note: 'Votre annonce sera visible dans le marketplace dès sa publication.',
+      note: 'Votre annonce sera visible dans le marketplace et conservée sur cet appareil.',
     },
     auth: {
       eyebrow: 'Votre compte',
@@ -262,7 +261,6 @@ export const siteCopy = {
       title: 'Trusted sellers, all in one place.',
       subtitle: 'Discover verified Davipromo professionals and their ads across France.',
       statsLabel: 'verified professionals',
-      statsValue: '4 businesses · 5 ads',
       directoryTitle: 'Professional directory',
       directoryText: 'Local businesses, transparent prices and identifiable sellers.',
       verified: 'Verified professional',
@@ -295,7 +293,7 @@ export const siteCopy = {
       tip1: 'A precise title and a realistic price',
       tip2: 'Clear photos from several angles',
       tip3: 'An honest description of the condition',
-      note: 'Your ad will appear in the marketplace as soon as it is published.',
+      note: 'Your ad will appear in the marketplace and be saved on this device.',
     },
     auth: {
       eyebrow: 'Your account',
