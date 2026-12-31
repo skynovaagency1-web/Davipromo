@@ -5,11 +5,16 @@ import type { Dict, Lang } from '@/lib/i18n';
 interface HeroProps {
   lang: Lang;
   t: Dict;
+  ads: Ad[];
   boardAds: Ad[];
   onBoardClick: (ad: Ad) => void;
 }
 
-export function Hero({ lang, t, boardAds, onBoardClick }: HeroProps) {
+export function Hero({ lang, t, ads, boardAds, onBoardClick }: HeroProps) {
+  const sellerCount = new Set(
+    ads.map((ad) => ad.sellerName || `${ad.city}-${ad.seller}`),
+  ).size;
+
   return (
     <section className="mx-auto grid max-w-[1160px] items-center gap-[30px] px-5 pt-[34px] pb-1.5 lg:grid-cols-[1.15fr_.85fr]">
       <div>
@@ -37,11 +42,11 @@ export function Hero({ lang, t, boardAds, onBoardClick }: HeroProps) {
         <div className="mt-4 flex flex-wrap gap-[18px]">
           <div>
             <span className="font-mono text-[10px] tracking-[.1em] text-signal uppercase">{t.statLive}</span>
-            <b className="mt-0.5 block font-mono text-[17px] font-medium tabular-nums">{fmtCount(48213, lang)}</b>
+            <b className="mt-0.5 block font-mono text-[17px] font-medium tabular-nums">{fmtCount(ads.length, lang)}</b>
           </div>
           <div>
             <span className="font-mono text-[10px] tracking-[.1em] text-signal uppercase">{t.statSellers}</span>
-            <b className="mt-0.5 block font-mono text-[17px] font-medium tabular-nums">{fmtCount(12540, lang)}</b>
+            <b className="mt-0.5 block font-mono text-[17px] font-medium tabular-nums">{fmtCount(sellerCount, lang)}</b>
           </div>
           <div>
             <span className="font-mono text-[10px] tracking-[.1em] text-signal uppercase">{t.statComm}</span>

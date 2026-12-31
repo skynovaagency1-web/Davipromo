@@ -9,15 +9,17 @@ import { SLIDES } from '@/lib/data';
 import type { CategoryKey, NewAdInput } from '@/lib/data';
 import { siteCopy } from '@/lib/site-copy';
 import { useSite } from '@/lib/site';
+import { preferredScrollBehavior } from '@/lib/utils';
 
 function scrollToAds() {
-  document.getElementById('ads')?.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('ads')?.scrollIntoView({ behavior: preferredScrollBehavior() });
 }
 
 export function HomePage() {
   const {
     lang,
     t,
+    ads,
     boardAds,
     setCategory,
     addAd,
@@ -77,6 +79,7 @@ export function HomePage() {
       <Hero
         lang={lang}
         t={t}
+        ads={ads}
         boardAds={boardAds}
         onBoardClick={(ad) => selectCategory(ad.cat)}
       />

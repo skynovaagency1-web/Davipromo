@@ -3,14 +3,26 @@ import { useNavigate } from 'react-router-dom';
 import { PageIntro } from '@/components/PageIntro';
 import { Button } from '@/components/ui/button';
 import { siteCopy } from '@/lib/site-copy';
+import { legalCopy } from '@/lib/legal-copy';
 import { useSite } from '@/lib/site';
 
-type InfoPageKey = 'help' | 'safety' | 'privacy' | 'advertising' | 'plans';
+type InfoPageKey =
+  | 'help'
+  | 'safety'
+  | 'privacy'
+  | 'advertising'
+  | 'plans'
+  | 'terms'
+  | 'legal'
+  | 'cookies';
 
 export function InfoPage({ page }: { page: InfoPageKey }) {
   const { lang } = useSite();
   const navigate = useNavigate();
-  const content = siteCopy[lang].info[page];
+  const content =
+    page === 'terms' || page === 'legal' || page === 'cookies'
+      ? legalCopy[lang][page]
+      : siteCopy[lang].info[page];
 
   return (
     <>

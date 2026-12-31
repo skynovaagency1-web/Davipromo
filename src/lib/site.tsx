@@ -55,12 +55,13 @@ interface SiteContextValue {
 
 const SiteContext = createContext<SiteContextValue | null>(null);
 
-type StorageKey = 'lang' | 'favourites' | 'user';
+type StorageKey = 'lang' | 'favourites' | 'user' | 'ads';
 
 const storageKeys: Record<StorageKey, { current: string; legacy: string }> = {
   lang: { current: 'davipromo-lang', legacy: 'market-lang' },
   favourites: { current: 'davipromo-favs', legacy: 'market-favs' },
   user: { current: 'davipromo-user', legacy: 'market-user' },
+  ads: { current: 'davipromo-ads', legacy: 'market-ads' },
 };
 
 function readStorage(key: StorageKey): string | null {
@@ -112,9 +113,40 @@ function readFavourites(): Set<number> {
   }
 }
 
+function isStoredAd(value: unknown): value is Ad {
+  if (!value || typeof value !== 'object') return false;
+  const ad = value as Record<string, unknown>;
+  const title = ad.title as Record<string, unknown> | undefined;
+  return (
+    typeof ad.id === 'number' &&
+    typeof ad.price === 'number' &&
+    typeof ad.city === 'string' &&
+    typeof ad.img === 'string' &&
+    typeof ad.cat === 'string' &&
+    typeof ad.condition === 'string' &&
+    typeof ad.seller === 'string' &&
+    typeof ad.tag === 'string' &&
+    typeof ad.minutes === 'number' &&
+    typeof ad.verified === 'boolean' &&
+    typeof title?.fr === 'string' &&
+    typeof title?.en === 'string'
+  );
+}
+
+function readCustomAds(): Ad[] {
+  try {
+    const raw = readStorage('ads');
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isStoredAd) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function SiteProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(readLanguage);
-  const [ads, setAds] = useState<Ad[]>(ADS);
+  const [customAds, setCustomAds] = useState<Ad[]>(readCustomAds);
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('');
   const [category, setCategory] = useState<CategoryKey>('All');
@@ -124,6 +156,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [sellerTypes, setSellerTypes] = useState<SellerState>(initialSellerTypes);
   const [favs, setFavs] = useState<Set<number>>(readFavourites);
   const [user, setUser] = useState<string>(() => readStorage('user') || '');
+  const ads = useMemo(() => [...customAds, ...ADS], [customAds]);
 
   const t: Dict = strings[lang];
 
@@ -135,6 +168,10 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     writeStorage('favourites', JSON.stringify([...favs]));
   }, [favs]);
+
+  useEffect(() => {
+    writeStorage('ads', JSON.stringify(customAds));
+  }, [customAds]);
 
   const toggleFav = useCallback((id: number) => {
     setFavs((previous) => {
@@ -162,7 +199,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       verified: false,
       seller: input.seller || 'private',
     };
-    setAds((previous) => [ad, ...previous]);
+    setCustomAds((previous) => [ad, ...previous]);
     return ad;
   }, []);
 

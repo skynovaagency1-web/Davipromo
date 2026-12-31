@@ -30,18 +30,17 @@ export type CategoryKey =
 export interface Category {
   key: CategoryKey;
   name: Localized;
-  count: number;
 }
 
 export const CATEGORIES: Category[] = [
-  { key: 'All', name: { fr: 'Toutes catégories', en: 'All categories' }, count: 48213 },
-  { key: 'Vehicles', name: { fr: 'Véhicules', en: 'Vehicles' }, count: 8240 },
-  { key: 'Property', name: { fr: 'Immobilier', en: 'Property' }, count: 5910 },
-  { key: 'Phones', name: { fr: 'Téléphones', en: 'Phones' }, count: 9670 },
-  { key: 'Electronics', name: { fr: 'Électronique', en: 'Electronics' }, count: 7310 },
-  { key: 'Fashion', name: { fr: 'Mode', en: 'Fashion' }, count: 6480 },
-  { key: 'Home', name: { fr: 'Maison & living', en: 'Home & living' }, count: 4200 },
-  { key: 'Jobs', name: { fr: 'Emploi', en: 'Jobs' }, count: 3120 },
+  { key: 'All', name: { fr: 'Toutes catégories', en: 'All categories' } },
+  { key: 'Vehicles', name: { fr: 'Véhicules', en: 'Vehicles' } },
+  { key: 'Property', name: { fr: 'Immobilier', en: 'Property' } },
+  { key: 'Phones', name: { fr: 'Téléphones', en: 'Phones' } },
+  { key: 'Electronics', name: { fr: 'Électronique', en: 'Electronics' } },
+  { key: 'Fashion', name: { fr: 'Mode', en: 'Fashion' } },
+  { key: 'Home', name: { fr: 'Maison & living', en: 'Home & living' } },
+  { key: 'Jobs', name: { fr: 'Emploi', en: 'Jobs' } },
 ];
 
 export type TagKey = 'featured' | 'new' | 'used' | 'hot' | 'gift' | 'premium';

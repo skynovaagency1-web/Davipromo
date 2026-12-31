@@ -12,7 +12,7 @@ Cormorant Garamond headlines, Jost body, Martian Mono labels and prices.
 
 - Dark top strip + sticky frosted pill header with live search, city filter
   (Paris, Lyon, Marseille, Lille, Nantes, Bordeaux, Toulouse, Strasbourg,
-  Besançon), sign-in popover, and a language toggle remembered in
+  Besançon), account links, and a language toggle remembered in
   `localStorage`.
 - Hero with mono stats and a dark "À l'instant / Just posted" board — tapping
   a row filters the grid by that ad's category.
@@ -22,6 +22,7 @@ Cormorant Garamond headlines, Jost body, Martian Mono labels and prices.
   and seller-type filters, sorting (newest / price ↑ / price ↓), favourite
   hearts persisted in `localStorage`.
 - Dark CTA with a working free-posting form (title, price, city, category).
+  User-created ads are persisted in `localStorage` and restored on reload.
 - Prices formatted with `Intl.NumberFormat` — `24 900 €` in FR,
   `€24,900` in EN, with `/mois` / `/mo` for monthly ads.
 - Responsive (2-column grid and 220px carousel on mobile) and
@@ -43,10 +44,15 @@ aliases where useful):
 | `/favoris` | Saved favourites |
 | `/aide`, `/securite`, `/contact` | Help, safety and contact |
 | `/confidentialite`, `/publicite`, `/offres` | Privacy, advertising and business plans |
+| `/conditions`, `/mentions-legales`, `/cookies` | Terms, legal notice and storage information |
 
-Language, listings, filters, favourites and the demo account are shared through
-`src/lib/site.tsx`; bilingual page copy lives in `src/lib/site-copy.ts`.
-The Cloudflare `single-page-application` fallback supports direct route loads.
+Language, listings, filters, favourites, locally created ads and the demo account
+are shared through `src/lib/site.tsx`; bilingual page copy lives in
+`src/lib/site-copy.ts` and `src/lib/legal-copy.ts`. The Cloudflare
+`single-page-application` fallback supports direct route loads.
+
+This is a static frontend demo. Server-backed multi-user authentication,
+server-delivered contact messages and shared listing storage are not included.
 
 ## Develop
 
@@ -54,6 +60,7 @@ The Cloudflare `single-page-application` fallback supports direct route loads.
 npm install
 npm run dev        # http://0.0.0.0:5173
 npm run build      # tsc -b && vite build → dist/
+npm run test:smoke # render all routes in FR/EN + storage checks
 npm run preview    # serve the production build
 ```
 

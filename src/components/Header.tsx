@@ -7,10 +7,10 @@ import { CITIES } from '@/lib/data';
 import type { Lang } from '@/lib/i18n';
 import { siteCopy } from '@/lib/site-copy';
 import { useSite } from '@/lib/site';
-import { cn } from '@/lib/utils';
+import { cn, preferredScrollBehavior } from '@/lib/utils';
 
 function scrollToAds() {
-  document.getElementById('ads')?.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('ads')?.scrollIntoView({ behavior: preferredScrollBehavior() });
 }
 
 export function Header() {
