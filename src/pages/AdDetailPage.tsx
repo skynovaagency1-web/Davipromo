@@ -14,18 +14,23 @@ import { AdCard } from '@/components/AdCard';
 import { PageIntro } from '@/components/PageIntro';
 import { Button } from '@/components/ui/button';
 import { CATEGORIES, fmtMoney, fmtTime, TAGS } from '@/lib/data';
+import { sendContactMessage } from '@/lib/api';
 import { siteCopy } from '@/lib/site-copy';
 import { useSite } from '@/lib/site';
 
 const inputCls =
   'w-full rounded-xl border border-[rgba(44,37,29,.16)] bg-cream2 px-4 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-gold';
 
+type ContactStatus = 'idle' | 'sent' | 'stored' | 'error';
+
 export function AdDetailPage() {
   const { id } = useParams<{ id: string }>();
   const {
     lang,
     t,
+    apiStatus,
     ads,
+    sharedAds,
     favs,
     toggleFav,
     resetFilters,
@@ -36,16 +41,18 @@ export function AdDetailPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState<ContactStatus>('idle');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setName('');
     setEmail('');
     setMessage('');
-    setSent(false);
+    setStatus('idle');
+    setBusy(false);
   }, [id]);
 
-  const ad = ads.find((item) => item.id === Number(id));
+  const ad = ads.find((item) => String(item.id) === id);
 
   if (!ad) {
     return (
@@ -61,11 +68,12 @@ export function AdDetailPage() {
     );
   }
 
+  const isShared = sharedAds.some((item) => String(item.id) === String(ad.id));
   const categoryName = CATEGORIES.find((item) => item.key === ad.cat)?.name[lang] || ad.cat;
   const conditionName =
     ad.condition === 'new' ? t.condNew : ad.condition === 'like' ? t.condLike : t.condUsed;
   const isFav = favs.has(ad.id);
-  const related = ads
+  const related = sharedAds
     .filter((item) => item.id !== ad.id && item.cat === ad.cat)
     .slice(0, 3);
   const description =
@@ -74,10 +82,27 @@ export function AdDetailPage() {
       ? 'Contactez le vendeur pour en savoir plus sur cet article, son état et les conditions de remise.'
       : 'Contact the seller to learn more about this item, its condition and handover options.');
 
-  const submitContact = (event: FormEvent) => {
+  const submitContact = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) return;
-    setSent(true);
+    if (!ad || !name.trim() || !email.trim() || !message.trim()) return;
+    setBusy(true);
+    setStatus('idle');
+    try {
+      const result = await sendContactMessage({
+        name: name.trim(),
+        email: email.trim(),
+        subject: `Davipromo — ${ad.title[lang]}`,
+        message: message.trim(),
+        adId: isShared && typeof ad.remoteId === 'number' ? ad.id : undefined,
+      });
+      if (!result.stored) throw new Error('Message was not stored');
+      setStatus(result.emailSent ? 'sent' : 'stored');
+      setMessage('');
+    } catch {
+      setStatus('error');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -143,6 +168,9 @@ export function AdDetailPage() {
               </h2>
               <p className="mt-2 leading-[1.7] font-light text-[#5c4f3f]">{description}</p>
             </div>
+            {apiStatus === 'ready' && !isShared && (
+              <p className="mt-5 rounded-xl bg-cream2 p-3 text-xs leading-[1.5] text-muted">{copy.ad.localNote}</p>
+            )}
           </div>
         </article>
 
@@ -172,49 +200,61 @@ export function AdDetailPage() {
               <h2 className="font-serif text-[28px] leading-none font-medium">{copy.ad.contactTitle}</h2>
               <p className="mt-2 text-sm leading-[1.6] font-light text-muted">{copy.ad.contactText}</p>
 
-              {sent ? (
-                <div className="mt-5 rounded-2xl bg-cream2 p-4 text-sm">
-                  <p className="font-medium text-ink">{copy.ad.sent}</p>
-                  <p className="mt-1 text-xs text-muted">{copy.ad.demoNote}</p>
+              {status !== 'idle' && (
+                <div
+                  role={status === 'error' ? 'alert' : 'status'}
+                  className={`mt-5 rounded-2xl p-4 text-sm ${status === 'error' ? 'bg-[#f3ded7] text-[#8b3f32]' : 'bg-cream2 text-ink'}`}
+                >
+                  <p className="font-medium">
+                    {status === 'sent' && copy.ad.sent}
+                    {status === 'stored' && copy.ad.stored}
+                    {status === 'error' && copy.ad.error}
+                  </p>
+                  {status !== 'error' && (
+                    <p className="mt-1 text-xs text-muted">
+                      {apiStatus === 'unavailable' ? copy.ad.unavailableNote : copy.ad.demoNote}
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <form onSubmit={submitContact} className="mt-5 grid gap-3">
-                  <label className="grid gap-1.5 text-xs text-muted">
-                    {copy.ad.nameLabel}
-                    <input
-                      required
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      className={inputCls}
-                    />
-                  </label>
-                  <label className="grid gap-1.5 text-xs text-muted">
-                    {copy.ad.emailLabel}
-                    <input
-                      required
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      className={inputCls}
-                    />
-                  </label>
-                  <label className="grid gap-1.5 text-xs text-muted">
-                    {copy.ad.messageLabel}
-                    <textarea
-                      required
-                      rows={4}
-                      value={message}
-                      onChange={(event) => setMessage(event.target.value)}
-                      placeholder={copy.ad.messagePh}
-                      className={inputCls}
-                    />
-                  </label>
-                  <Button variant="gold" type="submit">
-                    {copy.ad.send}
-                  </Button>
-                  <p className="text-[11px] leading-[1.5] text-muted">{copy.ad.demoNote}</p>
-                </form>
               )}
+              <form onSubmit={submitContact} className="mt-5 grid gap-3">
+                <label className="grid gap-1.5 text-xs text-muted">
+                  {copy.ad.nameLabel}
+                  <input
+                    required
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    className={inputCls}
+                  />
+                </label>
+                <label className="grid gap-1.5 text-xs text-muted">
+                  {copy.ad.emailLabel}
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    className={inputCls}
+                  />
+                </label>
+                <label className="grid gap-1.5 text-xs text-muted">
+                  {copy.ad.messageLabel}
+                  <textarea
+                    required
+                    rows={4}
+                    value={message}
+                    onChange={(event) => setMessage(event.target.value)}
+                    placeholder={copy.ad.messagePh}
+                    className={inputCls}
+                  />
+                </label>
+                <Button variant="gold" type="submit" disabled={busy}>
+                  {copy.ad.send}
+                </Button>
+                <p className="text-[11px] leading-[1.5] text-muted">
+                  {apiStatus === 'unavailable' ? copy.ad.unavailableNote : copy.ad.demoNote}
+                </p>
+              </form>
             </div>
 
             <Button

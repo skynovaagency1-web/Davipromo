@@ -4,6 +4,7 @@ import { Check, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageIntro } from '@/components/PageIntro';
 import { Button } from '@/components/ui/button';
+import { ApiError } from '@/lib/api';
 import { CATEGORIES, CITIES } from '@/lib/data';
 import type { CategoryKey, ConditionKey, SellerType } from '@/lib/data';
 import { siteCopy } from '@/lib/site-copy';
@@ -13,7 +14,7 @@ const inputCls =
   'w-full rounded-xl border border-[rgba(44,37,29,.16)] bg-cream2 px-4 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-gold';
 
 export function PostAdPage() {
-  const { lang, t, addAd } = useSite();
+  const { lang, t, addAd, apiStatus } = useSite();
   const copy = siteCopy[lang];
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
@@ -25,25 +26,34 @@ export function PostAdPage() {
   const [seller, setSeller] = useState<SellerType>('private');
   const [image, setImage] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     const value = Number(price);
     if (!title.trim() || !Number.isFinite(value) || value <= 0) {
       setError(copy.common.required);
       return;
     }
-    const ad = addAd({
-      title: title.trim(),
-      description: description.trim() || undefined,
-      price: value,
-      city,
-      cat: category,
-      condition,
-      seller,
-      img: image.trim() || undefined,
-    });
-    navigate(`/annonces/${ad.id}`);
+    setSubmitting(true);
+    setError('');
+    try {
+      const ad = await addAd({
+        title: title.trim(),
+        description: description.trim() || undefined,
+        price: value,
+        city,
+        cat: category,
+        condition,
+        seller,
+        img: image.trim() || undefined,
+      });
+      navigate(`/annonces/${ad.id}`);
+    } catch (error) {
+      setError(error instanceof ApiError && error.status === 401 ? copy.post.authRequired : copy.post.publishError);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -160,14 +170,16 @@ export function PostAdPage() {
           {error && <p className="mt-4 text-sm text-[#8b3f32]">{error}</p>}
 
           <div className="mt-7 flex flex-wrap gap-3 border-t border-[rgba(44,37,29,.14)] pt-5">
-            <Button variant="gold" type="submit">
+            <Button variant="gold" type="submit" disabled={submitting}>
               {copy.post.submit}
             </Button>
             <Button variant="outline" onClick={() => navigate('/')}>
               {copy.post.cancel}
             </Button>
           </div>
-          <p className="mt-4 text-xs leading-[1.5] text-muted">{copy.post.note}</p>
+          <p className="mt-4 text-xs leading-[1.5] text-muted">
+            {apiStatus === 'ready' ? copy.post.note : copy.post.localNote}
+          </p>
         </form>
 
         <aside className="board-panel rounded-[24px] p-6 text-cream">

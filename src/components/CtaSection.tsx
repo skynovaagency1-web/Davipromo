@@ -1,36 +1,51 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { ApiError } from '@/lib/api';
 import type { CategoryKey, NewAdInput } from '@/lib/data';
 import { CATEGORIES, CITIES } from '@/lib/data';
 import type { Dict, Lang } from '@/lib/i18n';
+import { siteCopy } from '@/lib/site-copy';
+import { useSite } from '@/lib/site';
 
 export type { NewAdInput } from '@/lib/data';
 
 interface CtaSectionProps {
   lang: Lang;
   t: Dict;
-  onPost: (input: NewAdInput) => void;
+  onPost: (input: NewAdInput) => void | Promise<void>;
 }
 
 const inputCls =
   'w-full rounded-full border border-transparent bg-cream2 px-4 py-2.5 text-sm text-ink outline-none placeholder:text-muted';
 
 export function CtaSection({ lang, t, onPost }: CtaSectionProps) {
+  const { apiStatus } = useSite();
+  const copy = siteCopy[lang];
   const [open, setOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
   const [city, setCity] = useState(CITIES[0]);
   const [cat, setCat] = useState<Exclude<CategoryKey, 'All'>>('Electronics');
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const value = Number(price);
     if (!title.trim() || !Number.isFinite(value) || value <= 0) return;
-    onPost({ title: title.trim(), price: value, city, cat });
-    setTitle('');
-    setPrice('');
-    setOpen(false);
+    setSubmitting(true);
+    setError('');
+    try {
+      await onPost({ title: title.trim(), price: value, city, cat });
+      setTitle('');
+      setPrice('');
+      setOpen(false);
+    } catch (error) {
+      setError(error instanceof ApiError && error.status === 401 ? copy.post.authRequired : copy.post.publishError);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -54,6 +69,9 @@ export function CtaSection({ lang, t, onPost }: CtaSectionProps) {
           </h2>
           <p className="mt-2 max-w-[520px] leading-[1.6] font-light text-cream/75">{t.ctaSub}</p>
         </div>
+        <p className="w-full text-xs leading-[1.5] text-cream/60">
+          {apiStatus === 'ready' ? copy.post.note : copy.post.localNote}
+        </p>
 
         {!open && (
           <Button
@@ -109,10 +127,11 @@ export function CtaSection({ lang, t, onPost }: CtaSectionProps) {
                 </option>
               ))}
             </select>
-            <Button variant="gold" type="submit">
+            {error && <p className="text-sm text-[#8b3f32] sm:col-span-full">{error}</p>}
+            <Button variant="gold" type="submit" disabled={submitting}>
               {t.fSubmit}
             </Button>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
               {t.fCancel}
             </Button>
           </form>

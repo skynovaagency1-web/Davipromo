@@ -6,3 +6,7 @@ data/messages.json
 *.log
 
 dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

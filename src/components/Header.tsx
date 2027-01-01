@@ -23,6 +23,7 @@ export function Header() {
     city,
     setCity,
     user,
+    authMode,
     resetFilters,
   } = useSite();
   const copy = siteCopy[lang];
@@ -131,7 +132,7 @@ export function Header() {
                 title={user ? copy.auth.signedInTitle : t.navSignin}
                 className="max-w-[150px] cursor-pointer truncate hover:underline hover:underline-offset-4"
               >
-                {user || t.navSignin}
+                {user && authMode === 'local' ? `${user} · ${copy.common.demo}` : user || t.navSignin}
               </Link>
             </nav>
 
@@ -173,7 +174,7 @@ export function Header() {
                 {copy.common.favourites}
               </Link>
               <Link to="/connexion" className="rounded-xl px-3 py-2.5 hover:bg-cream2">
-                {user || t.navSignin}
+                {user && authMode === 'local' ? `${user} · ${copy.common.demo}` : user || t.navSignin}
               </Link>
               <button type="button" onClick={openPost} className="rounded-xl px-3 py-2.5 text-left hover:bg-cream2">
                 {t.sellFree}

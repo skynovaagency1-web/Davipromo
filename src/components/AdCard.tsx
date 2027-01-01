@@ -1,5 +1,5 @@
 import { Heart, MapPin, ShieldCheck } from 'lucide-react';
-import type { Ad } from '@/lib/data';
+import type { Ad, AdId } from '@/lib/data';
 import { fmtMoney, fmtTime, TAGS } from '@/lib/data';
 import type { Dict, Lang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -9,8 +9,8 @@ interface AdCardProps {
   lang: Lang;
   t: Dict;
   isFav: boolean;
-  onToggleFav: (id: number) => void;
-  onOpen?: (id: number) => void;
+  onToggleFav: (id: AdId) => void;
+  onOpen?: (id: AdId) => void;
 }
 
 export function AdCard({ ad, lang, t, isFav, onToggleFav, onOpen }: AdCardProps) {

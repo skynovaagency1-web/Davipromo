@@ -19,7 +19,7 @@ export function HomePage() {
   const {
     lang,
     t,
-    ads,
+    sharedAds,
     boardAds,
     setCategory,
     addAd,
@@ -66,8 +66,8 @@ export function HomePage() {
   );
 
   const handlePost = useCallback(
-    (input: NewAdInput) => {
-      addAd(input);
+    async (input: NewAdInput) => {
+      await addAd(input);
       resetFilters();
       window.setTimeout(scrollToAds, 60);
     },
@@ -79,7 +79,7 @@ export function HomePage() {
       <Hero
         lang={lang}
         t={t}
-        ads={ads}
+        ads={sharedAds}
         boardAds={boardAds}
         onBoardClick={(ad) => selectCategory(ad.cat)}
       />

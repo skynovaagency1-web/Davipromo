@@ -11,6 +11,24 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  server: { host: '0.0.0.0', port: 5173, allowedHosts: true },
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    allowedHosts: true,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8787',
+        changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('error', (_error, _request, response) => {
+            if ('writeHead' in response) {
+              response.writeHead(503, { 'content-type': 'application/json' });
+              response.end(JSON.stringify({ error: 'Backend unavailable' }));
+            }
+          });
+        },
+      },
+    },
+  },
   preview: { host: '0.0.0.0', port: 5173, allowedHosts: true },
 });

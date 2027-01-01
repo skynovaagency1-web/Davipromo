@@ -8,10 +8,10 @@ import { siteCopy } from '@/lib/site-copy';
 import { useSite } from '@/lib/site';
 
 export function FavouritesPage() {
-  const { lang, t, ads, favs, toggleFav, resetFilters } = useSite();
+  const { lang, t, sharedAds, favs, toggleFav, resetFilters } = useSite();
   const copy = siteCopy[lang];
   const navigate = useNavigate();
-  const favouriteAds = ads.filter((ad) => favs.has(ad.id));
+  const favouriteAds = sharedAds.filter((ad) => favs.has(ad.id));
 
   return (
     <>
